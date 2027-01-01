@@ -648,14 +648,27 @@
       var visible = ordered.slice(0, cap);
       var hiddenKids = ordered.slice(cap);
 
+      function shortTreeGloss(word) {
+        var e = DICT[word];
+        if (!e || !e.z) return '';
+        var s = String(e.z).replace(/^(?:n\.|v\.|vt\.|vi\.|adj\.|adv\.|a\.|prep\.|conj\.|pron\.|interj\.|abbr\.)\s*/i, '');
+        s = s.split(/[；;。\n]/)[0].trim();
+        if (s.length > 20) s = s.slice(0, 19) + '…';
+        return s;
+      }
+
       function renderItem(c) {
         visited[c] = true;
         budget.left--;
         var subHtml = renderSubtree(c, depth + 1);
         var moreCount = (depth + 1 >= MAX_DEPTH) ? (CHAIN_CHILDREN[c] || []).length : 0;
+        var g = shortTreeGloss(c);
         return '<li class="dtree-item">'
+          + '<span class="dtree-node">'
           + '<button type="button" class="dtree-btn" data-word="' + h(c) + '" data-jump-etym="1">' + h(c) + '</button>'
           + (moreCount ? '<span class="dtree-subcnt">+' + moreCount + '</span>' : '')
+          + (g ? '<span class="dtree-gloss">' + h(g) + '</span>' : '')
+          + '</span>'
           + subHtml
           + '</li>';
       }
@@ -665,9 +678,13 @@
         var extraItems = hiddenKids.map(function (c) {
           visited[c] = true;
           var moreCount = (CHAIN_CHILDREN[c] || []).length;
+          var g = shortTreeGloss(c);
           return '<li class="dtree-item dtree-extra-item" hidden>'
+            + '<span class="dtree-node">'
             + '<button type="button" class="dtree-btn" data-word="' + h(c) + '" data-jump-etym="1">' + h(c) + '</button>'
             + (moreCount ? '<span class="dtree-subcnt">+' + moreCount + '</span>' : '')
+            + (g ? '<span class="dtree-gloss">' + h(g) + '</span>' : '')
+            + '</span>'
             + '</li>';
         }).join('');
         itemsHtml += extraItems
