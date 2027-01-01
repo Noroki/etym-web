@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="英語詞根拆詞查詢與印歐同源轉寫。">
-<title>英語詞根庫</title>
-<link rel="stylesheet" href="search.css?v=20f15c0696bd">
+<meta name="description" content="英語詞源拆詞、詞根與 PIE 查詢，以及印歐同源轉寫。">
+<title>英語詞源</title>
+<link rel="stylesheet" href="search.css?v=39c8e104020c">
 <script>window.ETYM_DATA_BASE="https://cdn.jsdelivr.net/gh/Noroki/etym-web-data@main/data/";</script>
 </head>
 <body>
@@ -13,7 +13,7 @@
   <div class="topbar-inner">
     <a class="brand" href="?" id="brandLink">
       <span class="brand-mark" aria-hidden="true">*</span>
-      <span class="brand-text">英語詞根庫</span>
+      <span class="brand-text">英語詞源</span>
     </a>
     <nav class="tabs" role="tablist" aria-label="功能切換">
       <button id="tabSplit" class="tab on" type="button" role="tab" aria-selected="true" aria-controls="viewSplit">拆詞</button>
@@ -26,12 +26,12 @@
 <main class="page">
   <section id="viewSplit" role="tabpanel" aria-labelledby="tabSplit">
     <div class="hero">
-      <h1>英語拆詞</h1>
-      <p>輸入英文詞，即時睇詞根詞綴拆解、派生鏈、PIE 同同根詞。</p>
+      <h1>英語詞源</h1>
+      <p>輸入英文詞、詞根或 PIE，即時睇詞源拆解、派生鏈同詞根資料。</p>
     </div>
     <form id="searchForm" class="search" role="search">
-      <label class="sr-only" for="query">輸入英文詞查拆解</label>
-      <input id="query" type="search" placeholder="例如：anthropology、international、biology、photograph…" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label class="sr-only" for="query">輸入英文詞、詞根或 PIE 查詢</label>
+      <input id="query" type="search" placeholder="例如：anthropology、anthrop、*h2eg、人類…" autocomplete="off" autocapitalize="none" spellcheck="false">
       <button type="submit">拆詞</button>
     </form>
     <div class="suggest" aria-label="推介查詢詞">
@@ -43,6 +43,11 @@
       <div class="result-bar-left">
         <button id="btnBack" class="back-btn" type="button" hidden>← 返回</button>
         <p id="status" class="status" role="status" aria-live="polite"></p>
+      </div>
+      <div class="kind-tabs" role="group" aria-label="篩選結果類型">
+        <button class="kind-tab on" type="button" data-kind="etym">詞源</button>
+        <button class="kind-tab" type="button" data-kind="root">詞根</button>
+        <button class="kind-tab" type="button" data-kind="all">全部</button>
       </div>
     </div>
     <p id="idleStatus" class="status idle" role="status" aria-live="polite">載入拆詞庫中…</p>
@@ -77,6 +82,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/gh/Noroki/etym-web-data@main/data/manifest.js"></script>
-<script src="search.js?v=53b6e55c3008"></script>
+<script src="search.js?v=cb93d0f5829f"></script>
 </body>
 </html>

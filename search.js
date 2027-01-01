@@ -125,16 +125,133 @@
       return '<button type="button" class="chip" data-word="' + h(w) + '">' + h(w) + '</button>';
     }).join('');
     Array.prototype.forEach.call($('suggestChips').querySelectorAll('[data-word]'), function (b) {
-      b.onclick = function () { runSplit(b.dataset.word, true); };
+      b.onclick = function () {
+        if (currentKind === 'root') currentKind = 'etym';
+        runSplit(b.dataset.word, true, false);
+      };
     });
   }
 
   /* ---------- 拆詞查詢 ---------- */
   var historyStack = [];
   var currentWord = '';
+  var currentKind = 'etym';
 
   function rForms(r) {
-    return (r.forms && r.forms.length ? r.forms : [r.root || '']).filter(Boolean);
+    return (r.fd && r.fd.length) ? r.fd : (r.forms && r.forms.length ? r.forms : [r.root || '']).filter(Boolean);
+  }
+  function normPie(s) {
+    var sub = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ʰ': 'h', 'ʷ': 'w', 'ʸ': 'y' };
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[₀₁₂₃₄₅₆₇₈₉ʰʷʸ]/g, function (c) { return sub[c] || c; })
+      .replace(/[*()\-\s]/g, '');
+  }
+  function normForm(s) {
+    return String(s || '').toLowerCase().replace(/[()\-\s]/g, '');
+  }
+  function searchRoots(q) {
+    var ql = (q || '').trim().toLowerCase();
+    var qn = normPie(ql);
+    var qf = normForm(ql);
+    if (!ql) return [];
+    var out = [];
+    for (var i = 0; i < ROOTS.length; i++) {
+      var r = ROOTS[i];
+      var score = 0;
+      var forms = rForms(r).concat(r.forms || [], r.aliases || []);
+      for (var f = 0; f < forms.length; f++) {
+        var fl = String(forms[f] || '').trim().toLowerCase();
+        var fn = normForm(fl);
+        if (!fl) continue;
+        if (fl === ql || (qf && fn === qf)) { score = Math.max(score, 100); break; }
+        if (fl.indexOf(ql) === 0 || (qf && fn.indexOf(qf) === 0)) score = Math.max(score, 80);
+        else if (fl.indexOf(ql) > 0 || (qf && fn.indexOf(qf) > 0)) score = Math.max(score, 60);
+      }
+
+      var rp = ROOT_PIE[r.part + ':' + r.no] || {};
+      var pies = rp.p || [];
+      for (var p = 0; p < pies.length; p++) {
+        var pf = String(pies[p].f || '');
+        var pn = normPie(pf);
+        if (pf.toLowerCase() === ql || (qn && pn === qn)) score = Math.max(score, 75);
+        else if (pf.toLowerCase().indexOf(ql) === 0 || (qn && pn.indexOf(qn) === 0)) score = Math.max(score, 70);
+        else if (pf.toLowerCase().indexOf(ql) >= 0 || (qn && pn.indexOf(qn) >= 0)) score = Math.max(score, 55);
+      }
+
+      if (r.etymon) {
+        var et = String(r.etymon).toLowerCase();
+        var etn = normPie(et);
+        if (et === ql || (qn && etn === qn)) score = Math.max(score, 65);
+        else if (et.indexOf(ql) >= 0 || (qn && etn.indexOf(qn) >= 0)) score = Math.max(score, 50);
+      }
+
+      var en = String((rp && rp.e) || r.en || '').toLowerCase();
+      var zh = String(r.zh || '').toLowerCase();
+      if (en && en.indexOf(ql) >= 0) score = Math.max(score, 42);
+      if (zh && zh.indexOf(ql) >= 0) score = Math.max(score, 45);
+
+      var ws = r.words || [];
+      for (var j = 0; j < ws.length; j++) {
+        var wl = String(ws[j].w || '').trim().toLowerCase();
+        if (!wl) continue;
+        if (wl === ql) { score = Math.max(score, 32); break; }
+        if (wl.indexOf(ql) === 0) score = Math.max(score, 24);
+        else if (wl.indexOf(ql) > 0) score = Math.max(score, 18);
+      }
+
+      if (score > 0) out.push({ root: r, score: score });
+    }
+    out.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      var pa = String(a.root.part || ''), pb = String(b.root.part || '');
+      if (pa !== pb) return pa.localeCompare(pb);
+      return (a.root.no || 0) - (b.root.no || 0);
+    });
+    return out;
+  }
+
+  function renderRootCard(root) {
+    var rp = ROOT_PIE[root.part + ':' + root.no] || {};
+    var pieHtml = (rp.p || []).map(function (it) {
+      return '<span class="chip ' + (it.c ? 'pie' : 'pie-u') + '">'
+        + h(it.f) + (it.c ? '' : ' ?') + '</span>';
+    }).join('');
+    var rootEn = (rp && rp.e) || root.en || '';
+    var glossText = [rootEn, root.zh].filter(Boolean).join(' · ');
+    var etymText = [root.elang || root.lang, root.etymon].filter(Boolean).join(' ');
+    var kv = [];
+    if (glossText) kv.push({ label: '釋義', val: glossText });
+    if (etymText) kv.push({ label: '語源', val: etymText });
+    if (root.rsrc) kv.push({ label: '來源', val: root.rsrc });
+    if (root.note) kv.push({ label: '備註', val: root.note });
+
+    var words = (root.words || []).map(function (it) { return (it.w || '').trim(); }).filter(Boolean);
+    var uniq = [];
+    words.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
+
+    var out = '<article class="result">'
+      + '<div class="root-card-head"><h2>' + h(rForms(root).join(', ')) + '</h2>'
+      + '<span class="role-pill role-root">詞根</span>'
+      + pieHtml
+      + '</div>';
+    if (kv.length) {
+      out += '<dl class="kv-list">' + kv.map(function (row) {
+        return '<div class="kv-row"><dt>' + h(row.label) + '</dt><dd>' + h(row.val) + '</dd></div>';
+      }).join('') + '</dl>';
+    }
+    if (uniq.length) {
+      out += '<div class="root-card-words"><div class="sub-label">同根例詞（' + uniq.length + '）</div>'
+        + '<div class="word-chips">' + uniq.slice(0, 36).map(function (word) {
+          return '<button type="button" class="chip" data-word="' + h(word) + '" data-jump-etym="1">' + h(word) + '</button>';
+        }).join('')
+        + (uniq.length > 36 ? '<span class="meta-note">…共 ' + uniq.length + ' 詞</span>' : '')
+        + '</div></div>';
+    }
+    out += '</article>';
+    return out;
   }
   function findWordMeta(w) {
     var meta = { ipa: '', zh: '' };
@@ -258,23 +375,43 @@
 
   function bindWordButtons(container) {
     Array.prototype.forEach.call(container.querySelectorAll('[data-word]'), function (btn) {
-      btn.onclick = function () { runSplit(btn.dataset.word, true); };
+      btn.onclick = function () {
+        if (btn.dataset.jumpEtym) currentKind = 'etym';
+        runSplit(btn.dataset.word, true, false);
+      };
     });
   }
 
-  function syncUrl(tab, w) {
+  function syncUrl(tab, w, kind) {
     try {
       var url = new URL(location.href);
       if (tab === 'trans') {
         url.searchParams.set('tab', 'trans');
         url.searchParams.delete('w');
+        url.searchParams.delete('kind');
       } else {
         url.searchParams.delete('tab');
         if (w) url.searchParams.set('w', w);
         else url.searchParams.delete('w');
+        if (w && kind && kind !== 'etym') url.searchParams.set('kind', kind);
+        else url.searchParams.delete('kind');
       }
       history.replaceState(null, '', url.toString());
     } catch (e) {}
+  }
+
+  function updateKindTabs(etymCount, rootCount) {
+    var labels = {
+      etym: '詞源' + (etymCount ? ' <span class="kind-cnt">' + etymCount + '</span>' : ''),
+      root: '詞根' + (rootCount ? ' <span class="kind-cnt">' + rootCount + '</span>' : ''),
+      all: '全部'
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('.kind-tab'), function (btn) {
+      var k = btn.dataset.kind;
+      btn.classList.toggle('on', k === currentKind);
+      btn.setAttribute('aria-pressed', String(k === currentKind));
+      if (labels[k]) btn.innerHTML = labels[k];
+    });
   }
 
   function roleClass(role, morph, gloss) {
@@ -433,42 +570,11 @@
     return out || '<pre class="split-pre">' + h(lines.join('\n')) + '</pre>';
   }
 
-  function runSplit(raw, pushHistory) {
-    var w = (raw || '').trim().toLowerCase();
-    $('query').value = w;
-    if (!w) {
-      currentWord = '';
-      $('resultBar').hidden = true;
-      $('results').innerHTML = '';
-      $('idleStatus').hidden = false;
-      $('idleStatus').textContent = splitReady
-        ? '已收錄 ' + SPLIT_KEYS.length.toLocaleString() + ' 個英文詞拆解；輸入詞語或點上方推介詞開始查詢。'
-        : '載入拆詞庫中…';
-      syncUrl('split', '');
-      return;
-    }
-    if (pushHistory && currentWord && currentWord !== w) historyStack.push(currentWord);
-    currentWord = w;
-    syncUrl('split', w);
-
-    $('idleStatus').hidden = true;
-    $('resultBar').hidden = false;
-    $('btnBack').hidden = historyStack.length === 0;
-
-    if (!splitReady) {
-      $('status').textContent = '載入拆詞庫中…';
-      $('results').innerHTML = '';
-      ensureSplitData().then(function () { runSplit(w, false); }).catch(function (err) {
-        $('status').textContent = err.message || '載入失敗';
-      });
-      return;
-    }
-
+  function buildEtymCards(w) {
     var lines = SPLITS[w];
     var cards = [];
     if (lines) {
       var meta = findWordMeta(w);
-      $('status').textContent = '「' + w + '」拆解結果';
       cards.push(
         '<article class="result">'
         + '<div class="heading"><h2>' + h(w) + '</h2>'
@@ -482,23 +588,109 @@
       if (chainHtml) cards.push(chainHtml);
       var relHtml = renderRelatedCard(w);
       if (relHtml) cards.push(relHtml);
-    } else {
-      var cands = findCandidates(w);
-      $('status').textContent = cands.length
-        ? '詞庫未直接收錄「' + w + '」，搵到 ' + cands.length + ' 個相近詞形：'
-        : '詞庫未收錄「' + w + '」（共 ' + SPLIT_KEYS.length.toLocaleString() + ' 詞）。';
-      if (cands.length) {
-        cards.push(
-          '<article class="result"><h3 class="card-title">相近詞形</h3><div class="word-chips">'
-          + cands.map(function (c) {
-            return '<button type="button" class="chip" data-word="' + h(c) + '">' + h(c) + '</button>';
-          }).join('') + '</div></article>'
-        );
+      return { exact: true, cands: [], cards: cards };
+    }
+    var cands = findCandidates(w);
+    if (cands.length) {
+      cards.push(
+        '<article class="result"><h3 class="card-title">相近詞形</h3><div class="word-chips">'
+        + cands.map(function (c) {
+          return '<button type="button" class="chip" data-word="' + h(c) + '" data-jump-etym="1">' + h(c) + '</button>';
+        }).join('') + '</div></article>'
+      );
+    }
+    var chainFallback = renderChainCard(w);
+    if (chainFallback) cards.push(chainFallback);
+    var relFallback = renderRelatedCard(w);
+    if (relFallback) cards.push(relFallback);
+    return { exact: false, cands: cands, cards: cards };
+  }
+
+  function runSplit(raw, pushHistory, autoKind) {
+    var w = (raw || '').trim().toLowerCase();
+    $('query').value = w;
+    if (!w) {
+      currentWord = '';
+      $('resultBar').hidden = true;
+      $('results').innerHTML = '';
+      $('idleStatus').hidden = false;
+      $('idleStatus').textContent = splitReady
+        ? '已收錄 ' + SPLIT_KEYS.length.toLocaleString() + ' 個英文詞拆解、' + ROOTS.length.toLocaleString() + ' 條詞根；輸入詞語、詞根或 PIE 開始查詢。'
+        : '載入拆詞庫中…';
+      syncUrl('split', '', currentKind);
+      return;
+    }
+    if (pushHistory && currentWord && currentWord !== w) {
+      historyStack.push({ word: currentWord, kind: currentKind });
+    }
+    currentWord = w;
+
+    $('idleStatus').hidden = true;
+    $('resultBar').hidden = false;
+    $('btnBack').hidden = historyStack.length === 0;
+
+    if (!splitReady) {
+      $('status').textContent = '載入拆詞庫中…';
+      $('results').innerHTML = '';
+      syncUrl('split', w, currentKind);
+      ensureSplitData().then(function () { runSplit(w, false, autoKind); }).catch(function (err) {
+        $('status').textContent = err.message || '載入失敗';
+      });
+      return;
+    }
+
+    var etymRes = buildEtymCards(w);
+    var rootMatches = searchRoots(w);
+
+    if (autoKind && currentKind === 'etym' && !etymRes.exact && rootMatches.length > 0) {
+      var looksRootLike = /^\*/.test(w) || /[\u4e00-\u9fff]/.test(w) || rootMatches[0].score >= 70;
+      if (looksRootLike) currentKind = 'root';
+    }
+
+    var etymCount = etymRes.exact ? 1 : etymRes.cands.length;
+    updateKindTabs(etymCount, rootMatches.length);
+    syncUrl('split', w, currentKind);
+
+    var cards = [];
+    if (currentKind === 'etym') {
+      if (etymRes.exact) {
+        $('status').textContent = '「' + w + '」詞源拆解';
+      } else if (etymRes.cands.length) {
+        $('status').textContent = '詞源未直接收錄「' + w + '」，搵到 ' + etymRes.cands.length + ' 個相近詞形：';
+      } else {
+        $('status').textContent = '詞源未收錄「' + w + '」'
+          + (rootMatches.length ? '（可切換「詞根」查看 ' + rootMatches.length + ' 條相關詞根）。' : '。');
       }
-      var chainFallback = renderChainCard(w);
-      if (chainFallback) cards.push(chainFallback);
-      var relFallback = renderRelatedCard(w);
-      if (relFallback) cards.push(relFallback);
+      cards = etymRes.cards;
+    } else if (currentKind === 'root') {
+      if (rootMatches.length) {
+        var shown = rootMatches.slice(0, 30);
+        $('status').textContent = '「' + w + '」搵到 ' + rootMatches.length + ' 條詞根'
+          + (rootMatches.length > shown.length ? '（顯示前 ' + shown.length + ' 條）' : '');
+        cards = shown.map(function (m) { return renderRootCard(m.root); });
+        if (rootMatches.length > shown.length) {
+          cards.push('<p class="meta-note">已顯示前 ' + shown.length + ' 條詞根（共 ' + rootMatches.length + ' 條符合）。</p>');
+        }
+      } else {
+        $('status').textContent = '詞根庫未搵到同「' + w + '」相符嘅詞根。';
+      }
+    } else {
+      var parts = [];
+      if (etymRes.exact) parts.push('詞源 1 條');
+      else if (etymRes.cands.length) parts.push('相近詞形 ' + etymRes.cands.length + ' 個');
+      if (rootMatches.length) parts.push('詞根 ' + rootMatches.length + ' 條');
+      $('status').textContent = parts.length
+        ? '「' + w + '」共搵到：' + parts.join(' · ')
+        : '詞庫未搵到「' + w + '」。';
+      cards = etymRes.cards.slice();
+      if (rootMatches.length) {
+        if (cards.length) cards.push('<div class="section-divider">詞根結果（' + rootMatches.length + '）</div>');
+        var shownAll = rootMatches.slice(0, 30);
+        cards = cards.concat(shownAll.map(function (m) { return renderRootCard(m.root); }));
+        if (rootMatches.length > shownAll.length) {
+          cards.push('<p class="meta-note">已顯示前 ' + shownAll.length + ' 條詞根（共 ' + rootMatches.length + ' 條符合）。</p>');
+        }
+      }
     }
 
     $('results').innerHTML = cards.join('');
@@ -648,7 +840,7 @@
     $('tabTrans').setAttribute('aria-selected', String(isTrans));
     $('viewSplit').hidden = isTrans;
     $('viewTrans').hidden = !isTrans;
-    syncUrl(isTrans ? 'trans' : 'split', isTrans ? '' : currentWord);
+    syncUrl(isTrans ? 'trans' : 'split', isTrans ? '' : currentWord, currentKind);
     if (isTrans) {
       initTranscribeControls();
       if (!window.ETYM_TRANSCRIBE) {
@@ -675,30 +867,44 @@
     $('brandLink').onclick = function (e) {
       e.preventDefault();
       historyStack = [];
+      currentKind = 'etym';
       switchTab('split');
-      runSplit('', false);
+      runSplit('', false, false);
     };
     $('btnShuffle').onclick = renderSuggestions;
     $('btnBack').onclick = function () {
       if (!historyStack.length) return;
-      runSplit(historyStack.pop(), false);
+      var prev = historyStack.pop();
+      currentKind = prev.kind || 'etym';
+      runSplit(prev.word, false, false);
     };
     $('searchForm').onsubmit = function (e) {
       e.preventDefault();
-      runSplit($('query').value, true);
+      runSplit($('query').value, true, true);
     };
+    Array.prototype.forEach.call(document.querySelectorAll('.kind-tab'), function (btn) {
+      btn.onclick = function () {
+        var k = btn.dataset.kind;
+        if (!k || k === currentKind) return;
+        currentKind = k;
+        if (currentWord) runSplit(currentWord, false, false);
+      };
+    });
 
     var params = new URLSearchParams(location.search);
     var initTab = params.get('tab');
     var initWord = (params.get('w') || '').trim();
+    var initKind = params.get('kind');
+    var hasExplicitKind = initKind === 'etym' || initKind === 'root' || initKind === 'all';
+    if (hasExplicitKind) currentKind = initKind;
 
     if (initTab === 'trans') {
       switchTab('trans');
       ensureSplitData().catch(function () {});
     } else {
       ensureSplitData().then(function () {
-        if (initWord) runSplit(initWord, false);
-        else $('idleStatus').textContent = '已收錄 ' + SPLIT_KEYS.length.toLocaleString() + ' 個英文詞拆解；輸入詞語或點上方推介詞開始查詢。';
+        if (initWord) runSplit(initWord, false, !hasExplicitKind);
+        else $('idleStatus').textContent = '已收錄 ' + SPLIT_KEYS.length.toLocaleString() + ' 個英文詞拆解、' + ROOTS.length.toLocaleString() + ' 條詞根；輸入詞語、詞根或 PIE 開始查詢。';
       }).catch(function (err) {
         $('idleStatus').textContent = err.message || '載入拆詞庫失敗';
       });
