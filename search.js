@@ -43,6 +43,8 @@
   var ROOTS = [];
   var ROOT_FORM_SET = {};
   var ROOT_PIE = {};
+  var AFFIXES = [];
+  var AFFIX_FORM_SET = {};
   var AFFIX_ETY = {};
   var splitReady = false;
   var splitPromise = null;
@@ -69,7 +71,8 @@
       loadChunk('chains.js', 'ETYM_CHAINS').catch(function () { return {}; }),
       loadChunk('relations.js', 'ETYM_RELATIONS').catch(function () { return {}; }),
       loadChunk('roots.js', 'ETYM_ROOTS').catch(function () { return []; }),
-      loadChunk('root-pie.js', 'ETYM_ROOT_PIE').catch(function () { return {}; })
+      loadChunk('root-pie.js', 'ETYM_ROOT_PIE').catch(function () { return {}; }),
+      loadChunk('affix.js', 'ETYM_AFFIX').catch(function () { return {}; })
     ]).then(function () {
       DICT = window.ETYM_DICT || {};
       DICT_KEYS = Object.keys(DICT).sort();
@@ -91,6 +94,20 @@
         });
       });
       ROOT_PIE = window.ETYM_ROOT_PIE || {};
+      var affRaw = window.ETYM_AFFIX || {};
+      AFFIXES = [];
+      (affRaw.detail || []).forEach(function (a) { a._tier = 'detail'; AFFIXES.push(a); });
+      (affRaw.brief || []).forEach(function (a) { a._tier = 'brief'; AFFIXES.push(a); });
+      AFFIX_FORM_SET = {};
+      AFFIXES.forEach(function (a) {
+        affixForms(a).forEach(function (f) {
+          var fl = String(f || '').trim().toLowerCase();
+          if (!fl) return;
+          AFFIX_FORM_SET[fl] = true;
+          var fn = normForm(fl);
+          if (fn) AFFIX_FORM_SET[fn] = true;
+        });
+      });
       AFFIX_ETY = window.ETYM_AFFIX_ETY || {};
       rebuildChains();
       splitReady = true;
@@ -142,7 +159,7 @@
     }).join('');
     Array.prototype.forEach.call($('suggestChips').querySelectorAll('[data-word]'), function (b) {
       b.onclick = function () {
-        if (currentKind === 'root') currentKind = 'etym';
+        if (currentKind === 'root' || currentKind === 'affix') currentKind = 'etym';
         runSplit(b.dataset.word, true, false, true);
       };
     });
@@ -225,6 +242,74 @@
       var pa = String(a.root.part || ''), pb = String(b.root.part || '');
       if (pa !== pb) return pa.localeCompare(pb);
       return (a.root.no || 0) - (b.root.no || 0);
+    });
+    return out;
+  }
+
+  function affixForms(a) {
+    var out = [];
+    var seen = {};
+    function add(s) {
+      var t = String(s || '').trim().replace(/\d+$/, '').trim();
+      if (!t || seen[t]) return;
+      seen[t] = true;
+      out.push(t);
+      if (/[()]/.test(t)) {
+        var withIn = t.replace(/[()]/g, '');
+        var withoutIn = t.replace(/\([^)]*\)/g, '');
+        if (withIn && !seen[withIn]) { seen[withIn] = true; out.push(withIn); }
+        if (withoutIn && !seen[withoutIn]) { seen[withoutIn] = true; out.push(withoutIn); }
+      }
+    }
+    String(a.affix || a.head || '').split(/[,，、;；]+/).forEach(add);
+    (a.aliases || []).forEach(add);
+    return out;
+  }
+
+  function searchAffixes(q) {
+    var ql = (q || '').trim().toLowerCase();
+    var qf = normForm(ql);
+    if (!ql) return [];
+    var out = [];
+    for (var i = 0; i < AFFIXES.length; i++) {
+      var a = AFFIXES[i];
+      var score = 0;
+      var forms = affixForms(a);
+      for (var f = 0; f < forms.length; f++) {
+        var fl = forms[f].toLowerCase();
+        var fn = normForm(fl);
+        if (fl === ql) { score = Math.max(score, 100); break; }
+        if (qf && fn === qf) { score = Math.max(score, 90); continue; }
+        if (fl.indexOf(ql) === 0 || (qf && fn.indexOf(qf) === 0)) score = Math.max(score, 75);
+        else if (fl.indexOf(ql) > 0 || (qf && fn.indexOf(qf) > 0)) score = Math.max(score, 55);
+      }
+
+      var etys = a.ety_senses || [];
+      for (var e = 0; e < etys.length; e++) {
+        var es = String(etys[e].e || '').toLowerCase();
+        if (es && es.indexOf(ql) >= 0) score = Math.max(score, 50);
+      }
+
+      var zh = String(a.zh || '').toLowerCase();
+      var en = String(a.en || '').toLowerCase();
+      if (zh && zh.indexOf(ql) >= 0) score = Math.max(score, 45);
+      if (en && en.indexOf(ql) >= 0) score = Math.max(score, 42);
+
+      var exs = a.examples || [];
+      for (var j = 0; j < exs.length; j++) {
+        var wl = String(exs[j].w || '').trim().toLowerCase();
+        if (!wl) continue;
+        if (wl === ql) { score = Math.max(score, 32); break; }
+        if (wl.indexOf(ql) === 0) score = Math.max(score, 24);
+        else if (wl.indexOf(ql) > 0) score = Math.max(score, 18);
+      }
+
+      if (score > 0) out.push({ affix: a, score: score });
+    }
+    out.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      if (a.affix._tier !== b.affix._tier) return a.affix._tier === 'detail' ? -1 : 1;
+      return String(a.affix.affix || '').localeCompare(String(b.affix.affix || ''));
     });
     return out;
   }
@@ -472,6 +557,67 @@
     return !!(ROOT_FORM_SET[fl] || ROOT_FORM_SET[normForm(fl)]);
   }
 
+  function hasMatchingAffix(form) {
+    var fl = String(form || '').trim().toLowerCase();
+    if (!fl) return false;
+    return !!(AFFIX_FORM_SET[fl] || AFFIX_FORM_SET[normForm(fl)]);
+  }
+
+  function renderAffixCard(aff) {
+    var isPrefix = aff.kind === 'prefix';
+    var isSuffix = aff.kind === 'suffix';
+    var roleLabel = isPrefix ? '前綴' : (isSuffix ? '後綴' : '詞綴');
+    var roleCls = isPrefix ? 'prefix' : (isSuffix ? 'suffix' : 'infix');
+    var head = String(aff.affix || aff.head || '').replace(/(\D)\d+$/, '$1');
+    var glossText = [aff.en, aff.zh].filter(Boolean).join(' · ');
+
+    var etyPills = [];
+    var seenEty = {};
+    (aff.ety_senses || []).forEach(function (es) {
+      var raw = String(es.e || '').trim();
+      if (!raw || seenEty[raw]) return;
+      seenEty[raw] = true;
+      var m = raw.match(/^([a-zA-Z-]+)\s*:\s*(.+)$/);
+      var html = m ? formatEtymonHtml(m[1], m[2], '') : formatEtymonHtml(aff.src || '', raw, '');
+      if (html) etyPills.push(html);
+    });
+    if (!etyPills.length && aff.src) {
+      var srcCode = String(aff.src).split(/[,，]/)[0].trim();
+      var fallbackHtml = formatEtymonHtml(srcCode, '', '');
+      if (fallbackHtml) etyPills.push(fallbackHtml);
+    }
+
+    var kv = [];
+    if (glossText) kv.push({ label: '釋義', val: glossText });
+    if (etyPills.length) kv.push({ label: '語源', html: etyPills.join(' ') });
+    if (aff.bk) kv.push({ label: '來源', val: aff.bk });
+    if (aff.note) kv.push({ label: '備註', val: aff.note });
+
+    var words = (aff.examples || []).map(function (it) { return (it.w || '').trim(); }).filter(Boolean);
+    var uniq = [];
+    words.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
+
+    var out = '<article class="result">'
+      + '<div class="root-card-head"><h2>' + h(head) + '</h2>'
+      + '<span class="role-pill role-' + roleCls + '">' + h(roleLabel) + '</span>'
+      + '</div>';
+    if (kv.length) {
+      out += '<dl class="kv-list">' + kv.map(function (row) {
+        return '<div class="kv-row"><dt>' + h(row.label) + '</dt><dd>' + (row.html ? row.html : h(row.val)) + '</dd></div>';
+      }).join('') + '</dl>';
+    }
+    if (uniq.length) {
+      out += '<div class="root-card-words"><div class="sub-label">例詞（' + uniq.length + '）</div>'
+        + '<div class="word-chips">' + uniq.slice(0, 36).map(function (word) {
+          return '<button type="button" class="chip" data-word="' + h(word) + '" data-jump-etym="1">' + h(word) + '</button>';
+        }).join('')
+        + (uniq.length > 36 ? '<span class="meta-note">…共 ' + uniq.length + ' 詞</span>' : '')
+        + '</div></div>';
+    }
+    out += '</article>';
+    return out;
+  }
+
   function renderChainCard(w) {
     var path = [], seen = {}, cur = w;
     while (cur && !seen[cur] && path.length < 16) {
@@ -633,6 +779,12 @@
         runSplit(btn.dataset.jumpRoot, true, false, true);
       };
     });
+    Array.prototype.forEach.call(container.querySelectorAll('[data-jump-affix]'), function (btn) {
+      btn.onclick = function () {
+        currentKind = 'affix';
+        runSplit(btn.dataset.jumpAffix, true, false, true);
+      };
+    });
     Array.prototype.forEach.call(container.querySelectorAll('.dtree-toggle'), function (btn) {
       btn.onclick = function () {
         var ul = btn.closest('ul');
@@ -668,10 +820,11 @@
     } catch (e) {}
   }
 
-  function updateKindTabs(etymCount, rootCount) {
+  function updateKindTabs(etymCount, rootCount, affixCount) {
     var labels = {
       etym: '詞源' + (etymCount ? ' <span class="kind-cnt">' + etymCount + '</span>' : ''),
       root: '詞根' + (rootCount ? ' <span class="kind-cnt">' + rootCount + '</span>' : ''),
+      affix: '詞綴' + (affixCount ? ' <span class="kind-cnt">' + affixCount + '</span>' : ''),
       all: '全部'
     };
     Array.prototype.forEach.call(document.querySelectorAll('.kind-tab'), function (btn) {
@@ -693,6 +846,9 @@
   function morphJumpAttr(form, kc) {
     if (kc === 'r' && hasMatchingRoot(form)) {
       return ' data-jump-root="' + h(form) + '" title="查看詞根「' + h(form) + '」"';
+    }
+    if ((kc === 'p' || kc === 's') && hasMatchingAffix(form)) {
+      return ' data-jump-affix="' + h(form) + '" title="查看詞綴「' + h(form) + '」"';
     }
     if (kc === 'w' && DICT[String(form || '').trim().toLowerCase()]) {
       return ' data-word="' + h(String(form).trim().toLowerCase()) + '" data-jump-etym="1" title="查看詞源「' + h(form) + '」"';
@@ -802,7 +958,8 @@
   function idleSummaryText() {
     return '已收錄 ' + DICT_KEYS.length.toLocaleString() + ' 個英文詞（含 '
       + DICT_SPLIT_COUNT.toLocaleString() + ' 詞拆解）、'
-      + ROOTS.length.toLocaleString() + ' 條詞根；輸入詞語、詞根或 PIE 開始查詢。';
+      + ROOTS.length.toLocaleString() + ' 條詞根、'
+      + AFFIXES.length.toLocaleString() + ' 條詞綴；輸入詞語、詞根、詞綴或 PIE 開始查詢。';
   }
 
   function runSplit(raw, pushHistory, autoKind, pushUrl) {
@@ -838,14 +995,18 @@
 
     var etymRes = buildEtymCards(w);
     var rootMatches = searchRoots(w);
+    var affixMatches = searchAffixes(w);
 
-    if (autoKind && currentKind === 'etym' && !etymRes.exact && rootMatches.length > 0) {
-      var looksRootLike = /^\*/.test(w) || /[\u4e00-\u9fff]/.test(w) || rootMatches[0].score >= 70;
-      if (looksRootLike) currentKind = 'root';
+    if (autoKind && currentKind === 'etym' && !etymRes.exact) {
+      var looksAffixLike = (/^-|-$/.test(w)) && affixMatches.length > 0;
+      var looksRootLike = (/^\*/.test(w) || /[\u4e00-\u9fff]/.test(w) || (rootMatches.length > 0 && rootMatches[0].score >= 70));
+      if (looksAffixLike) currentKind = 'affix';
+      else if (looksRootLike && rootMatches.length > 0) currentKind = 'root';
+      else if (affixMatches.length > 0 && affixMatches[0].score >= 90) currentKind = 'affix';
     }
 
     var etymCount = etymRes.exact ? 1 : etymRes.cands.length;
-    updateKindTabs(etymCount, rootMatches.length);
+    updateKindTabs(etymCount, rootMatches.length, affixMatches.length);
     syncUrl('split', w, currentKind, !!pushUrl);
 
     var cards = [];
@@ -855,8 +1016,11 @@
       } else if (etymRes.cands.length) {
         $('status').textContent = '詞源未直接收錄「' + w + '」，搵到 ' + etymRes.cands.length + ' 個相近詞形：';
       } else {
+        var hints = [];
+        if (rootMatches.length) hints.push('「詞根」' + rootMatches.length + ' 條');
+        if (affixMatches.length) hints.push('「詞綴」' + affixMatches.length + ' 條');
         $('status').textContent = '詞源未收錄「' + w + '」'
-          + (rootMatches.length ? '（可切換「詞根」查看 ' + rootMatches.length + ' 條相關詞根）。' : '。');
+          + (hints.length ? '（可切換 ' + hints.join(' / ') + ' 查看）。' : '。');
       }
       cards = etymRes.cards;
     } else if (currentKind === 'root') {
@@ -871,11 +1035,24 @@
       } else {
         $('status').textContent = '詞根庫未搵到同「' + w + '」相符嘅詞根。';
       }
+    } else if (currentKind === 'affix') {
+      if (affixMatches.length) {
+        var shownAff = affixMatches.slice(0, 30);
+        $('status').textContent = '「' + w + '」搵到 ' + affixMatches.length + ' 條詞綴'
+          + (affixMatches.length > shownAff.length ? '（顯示前 ' + shownAff.length + ' 條）' : '');
+        cards = shownAff.map(function (m) { return renderAffixCard(m.affix); });
+        if (affixMatches.length > shownAff.length) {
+          cards.push('<p class="meta-note">已顯示前 ' + shownAff.length + ' 條詞綴（共 ' + affixMatches.length + ' 條符合）。</p>');
+        }
+      } else {
+        $('status').textContent = '詞綴庫未搵到同「' + w + '」相符嘅詞綴。';
+      }
     } else {
       var parts = [];
       if (etymRes.exact) parts.push('詞源 1 條');
       else if (etymRes.cands.length) parts.push('相近詞形 ' + etymRes.cands.length + ' 個');
       if (rootMatches.length) parts.push('詞根 ' + rootMatches.length + ' 條');
+      if (affixMatches.length) parts.push('詞綴 ' + affixMatches.length + ' 條');
       $('status').textContent = parts.length
         ? '「' + w + '」共搵到：' + parts.join(' · ')
         : '詞庫未搵到「' + w + '」。';
@@ -886,6 +1063,14 @@
         cards = cards.concat(shownAll.map(function (m) { return renderRootCard(m.root); }));
         if (rootMatches.length > shownAll.length) {
           cards.push('<p class="meta-note">已顯示前 ' + shownAll.length + ' 條詞根（共 ' + rootMatches.length + ' 條符合）。</p>');
+        }
+      }
+      if (affixMatches.length) {
+        if (cards.length) cards.push('<div class="section-divider">詞綴結果（' + affixMatches.length + '）</div>');
+        var shownAffAll = affixMatches.slice(0, 30);
+        cards = cards.concat(shownAffAll.map(function (m) { return renderAffixCard(m.affix); }));
+        if (affixMatches.length > shownAffAll.length) {
+          cards.push('<p class="meta-note">已顯示前 ' + shownAffAll.length + ' 條詞綴（共 ' + affixMatches.length + ' 條符合）。</p>');
         }
       }
     }
@@ -1059,7 +1244,7 @@
     var tab = params.get('tab');
     var word = (params.get('w') || '').trim();
     var kind = params.get('kind');
-    var hasExplicitKind = kind === 'etym' || kind === 'root' || kind === 'all';
+    var hasExplicitKind = kind === 'etym' || kind === 'root' || kind === 'affix' || kind === 'all';
     currentKind = hasExplicitKind ? kind : 'etym';
 
     if (tab === 'trans') {

@@ -27,11 +27,11 @@
   <section id="viewSplit" role="tabpanel" aria-labelledby="tabSplit">
     <div class="hero">
       <h1>英語詞源</h1>
-      <p>輸入英文詞、詞根或 PIE，即時睇詞源拆解、派生鏈同詞根資料。</p>
+      <p>輸入英文詞、詞根、詞綴或 PIE，即時睇詞源拆解、派生鏈同詞根詞綴資料。</p>
     </div>
     <form id="searchForm" class="search" role="search">
-      <label class="sr-only" for="query">輸入英文詞、詞根或 PIE 查詢</label>
-      <input id="query" type="search" placeholder="例如：anthropology、anthrop、*h2eg、人類…" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <label class="sr-only" for="query">輸入英文詞、詞根、詞綴或 PIE 查詢</label>
+      <input id="query" type="search" placeholder="例如：anthropology、anthrop、pre-、*h2eg、人類…" autocomplete="off" autocapitalize="none" spellcheck="false">
       <button type="submit">拆詞</button>
     </form>
     <div class="suggest" aria-label="推介查詢詞">
@@ -47,6 +47,7 @@
       <div class="kind-tabs" role="group" aria-label="篩選結果類型">
         <button class="kind-tab on" type="button" data-kind="etym">詞源</button>
         <button class="kind-tab" type="button" data-kind="root">詞根</button>
+        <button class="kind-tab" type="button" data-kind="affix">詞綴</button>
         <button class="kind-tab" type="button" data-kind="all">全部</button>
       </div>
     </div>
@@ -82,6 +83,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/gh/Noroki/etym-web-data@main/data/manifest.js"></script>
-<script src="search.js?v=ee34cc8c4e5e"></script>
+<script src="search.js?v=3828ee6e9308"></script>
 </body>
 </html>
