@@ -311,30 +311,34 @@ a{color:inherit;text-decoration:none}
   display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0;
 }
 .ety-pill{
-  display:inline-flex;align-items:baseline;gap:5px;
-  padding:0;border:0;background:transparent;
+  display:inline-flex;align-items:baseline;gap:4px;
+  padding:2px 8px;border-radius:6px;border:0;
+  background:var(--mono-bg);
   line-height:1.4;
 }
 .ety-lang{
-  display:inline-block;
-  font-size:11px;font-weight:600;line-height:1.35;
-  padding:1px 6px;border-radius:4px;border:0;
-  background:var(--mono-bg);color:var(--muted);
+  font-size:11px;font-weight:600;
+  color:var(--muted);opacity:.85;
   letter-spacing:.02em;white-space:nowrap;
-  vertical-align:1px;
+  margin-right:2px;
 }
 .ety-form{
   font-family:"Palatino Linotype","Book Antiqua","Noto Serif",Georgia,"Times New Roman",serif;
-  font-size:15px;font-weight:400;color:var(--fg);
+  font-size:14.5px;font-weight:400;color:var(--fg);
 }
 .ety-tr{
   font-size:12.5px;font-style:italic;color:var(--muted);
 }
-.ety-pill.ety-grc .ety-lang{background:var(--fam-grc-bg);color:var(--fam-grc)}
-.ety-pill.ety-lat .ety-lang{background:var(--fam-lat-bg);color:var(--fam-lat)}
-.ety-pill.ety-ger .ety-lang{background:var(--fam-ger-bg);color:var(--fam-ger)}
-.ety-pill.ety-fra .ety-lang{background:var(--fam-fra-bg);color:var(--fam-fra)}
-.ety-pill.ety-pie .ety-lang{background:var(--fam-pie-bg);color:var(--fam-pie)}
+.ety-pill.ety-grc{background:var(--fam-grc-bg)}
+.ety-pill.ety-grc .ety-lang{color:var(--fam-grc)}
+.ety-pill.ety-lat{background:var(--fam-lat-bg)}
+.ety-pill.ety-lat .ety-lang{color:var(--fam-lat)}
+.ety-pill.ety-ger{background:var(--fam-ger-bg)}
+.ety-pill.ety-ger .ety-lang{color:var(--fam-ger)}
+.ety-pill.ety-fra{background:var(--fam-fra-bg)}
+.ety-pill.ety-fra .ety-lang{color:var(--fam-fra)}
+.ety-pill.ety-pie{background:var(--fam-pie-bg)}
+.ety-pill.ety-pie .ety-lang{color:var(--fam-pie)}
 .morph-eq{color:var(--muted);opacity:.55;font-weight:600;user-select:none}
 .morph-gloss{font-size:14.5px;color:var(--fg)}
 .role-pill{

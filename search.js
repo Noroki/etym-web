@@ -363,7 +363,7 @@
     return '<span class="ety-pill' + famCls + '">'
       + (ll ? '<span class="ety-lang"' + titleAttr + '>' + h(ll) + '</span>' : '')
       + '<span class="ety-form">' + h(f) + '</span>'
-      + (translit && translit !== f ? '<span class="ety-tr">' + h(translit) + '</span>' : '')
+      + (translit && translit !== f ? '<span class="ety-tr">(' + h(translit) + ')</span>' : '')
       + '</span>';
   }
 
