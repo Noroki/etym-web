@@ -472,6 +472,7 @@ button.morph-pill.morph-link:hover{
 .root-gloss{font-size:13.5px;color:var(--muted)}
 .root-card-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .root-card-head h2{margin:0;font-size:23px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
+.homograph-sup{font-size:.58em;font-weight:600;color:var(--muted);margin-left:1px;vertical-align:super;line-height:0}
 .root-card-words{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .root-card-words .sub-label{margin-top:0}
 .section-divider{

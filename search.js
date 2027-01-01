@@ -563,12 +563,18 @@
     return !!(AFFIX_FORM_SET[fl] || AFFIX_FORM_SET[normForm(fl)]);
   }
 
+  function formatAffixHeadHtml(raw) {
+    var s = String(raw || '').trim();
+    s = s.replace(/([\d-])\(/g, '$1 (').replace(/,(\S)/g, ', $1');
+    return h(s).replace(/([A-Za-z-])(\d+)(?=$|\s|\()/g, '$1<sup class="homograph-sup">$2</sup>');
+  }
+
   function renderAffixCard(aff) {
     var isPrefix = aff.kind === 'prefix';
     var isSuffix = aff.kind === 'suffix';
     var roleLabel = isPrefix ? '前綴' : (isSuffix ? '後綴' : '詞綴');
     var roleCls = isPrefix ? 'prefix' : (isSuffix ? 'suffix' : 'infix');
-    var head = String(aff.affix || aff.head || '').replace(/(\D)\d+$/, '$1');
+    var headHtml = formatAffixHeadHtml(aff.affix || aff.head || '');
     var glossText = [aff.en, aff.zh].filter(Boolean).join(' · ');
 
     var etyPills = [];
@@ -598,7 +604,7 @@
     words.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
 
     var out = '<article class="result">'
-      + '<div class="root-card-head"><h2>' + h(head) + '</h2>'
+      + '<div class="root-card-head"><h2>' + headHtml + '</h2>'
       + '<span class="role-pill role-' + roleCls + '">' + h(roleLabel) + '</span>'
       + '</div>';
     if (kv.length) {
