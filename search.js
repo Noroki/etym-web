@@ -11,7 +11,7 @@
 
   /* ---------- CDN + manifest.js 按需載入 ---------- */
   var DATA_BASE = (window.ETYM_DATA_BASE || 'data/').replace(/\/?$/, '/');
-  var MANIFEST = window.ETYM_DATA_MANIFEST || {};
+  var MANIFEST = window.ETYM_MANIFEST || window.ETYM_DATA_MANIFEST || {};
   var chunkPromises = {};
   function dataUrl(file) {
     var v = MANIFEST[file];
@@ -41,6 +41,7 @@
   var CHAIN_CHILDREN = {};
   var ROOTS = [];
   var ROOT_PIE = {};
+  var AFFIX_ETY = {};
   var WORDS = {};
   var splitReady = false;
   var splitPromise = null;
@@ -75,6 +76,7 @@
       RELATIONS = window.ETYM_RELATIONS || {};
       ROOTS = window.ETYM_ROOTS || [];
       ROOT_PIE = window.ETYM_ROOT_PIE || {};
+      AFFIX_ETY = window.ETYM_AFFIX_ETY || {};
       WORDS = window.ETYM_WORDS || {};
       rebuildChains();
       splitReady = true;
@@ -213,6 +215,180 @@
     return out;
   }
 
+  /* ---------- 語源語言標籤 + 古希臘語轉寫 ---------- */
+  var LANG_LABELS = {
+    grc: 'Ancient Gk', GK: 'Ancient Gk', Gk: 'Ancient Gk', gk: 'Ancient Gk',
+    la: 'Latin', L: 'Latin',
+    ang: 'Old Eng', OE: 'Old Eng',
+    fr: 'French', F: 'French',
+    fro: 'Old Fr', OF: 'Old Fr',
+    enm: 'Mid Eng', ME: 'Mid Eng',
+    'gem-pro': 'Proto-Gmc',
+    'ine-pro': 'PIE',
+    de: 'German', it: 'Italian', es: 'Spanish', nl: 'Dutch',
+    'grc-koi': 'Koine Gk',
+    LL: 'Late Latin', ML: 'Med Latin', NL: 'New Latin',
+    en: 'English', xno: 'Anglo-Norman'
+  };
+  function langLabel(code) {
+    if (!code) return '';
+    return LANG_LABELS[code] || LANG_LABELS[String(code).toLowerCase()] || String(code);
+  }
+
+  function grcTranslit(s) {
+    if (!s) return '';
+    var nfd = String(s).normalize('NFD');
+    var tokens = [];
+    for (var i = 0; i < nfd.length; i++) {
+      var ch = nfd[i];
+      var code = ch.charCodeAt(0);
+      if (code >= 0x0300 && code <= 0x036f) {
+        if (tokens.length) tokens[tokens.length - 1].m += ch;
+      } else {
+        tokens.push({ b: ch, m: '' });
+      }
+    }
+    var VOWEL = { 'α': 'a', 'ε': 'e', 'η': 'ē', 'ι': 'i', 'ο': 'o', 'υ': 'u', 'ω': 'ō' };
+    var CONS = {
+      'β': 'b', 'γ': 'g', 'δ': 'd', 'ζ': 'z', 'θ': 'th', 'κ': 'k',
+      'λ': 'l', 'μ': 'm', 'ν': 'n', 'ξ': 'x', 'π': 'p', 'ρ': 'r',
+      'σ': 's', 'ς': 's', 'τ': 't', 'φ': 'ph', 'χ': 'kh', 'ψ': 'ps'
+    };
+    var DIPH = { 'αυ': 'au', 'ευ': 'eu', 'ηυ': 'ēu', 'ου': 'ou', 'αι': 'ai', 'ει': 'ei', 'οι': 'oi', 'υι': 'ui' };
+    var isUpper = function (c) { return c !== c.toLowerCase(); };
+    var cap = function (str, upper) { return upper && str ? str[0].toUpperCase() + str.slice(1) : str; };
+    var accentMark = function (m) {
+      if (m.indexOf('\u0301') >= 0) return '\u0301';
+      if (m.indexOf('\u0300') >= 0) return '\u0300';
+      if (m.indexOf('\u0342') >= 0) return '\u0302';
+      return '';
+    };
+    var applyAccent = function (base, m) {
+      var ac = accentMark(m);
+      return ac ? (base + ac).normalize('NFC') : base;
+    };
+
+    var out = '';
+    for (var j = 0; j < tokens.length; j++) {
+      var t = tokens[j];
+      var bl = t.b.toLowerCase();
+      var up = isUpper(t.b);
+      var rough = t.m.indexOf('\u0314') >= 0;
+
+      if (VOWEL[bl] && j + 1 < tokens.length) {
+        var nxt = tokens[j + 1];
+        var nl = nxt.b.toLowerCase();
+        var pair = bl + nl;
+        if (DIPH[pair] && nxt.m.indexOf('\u0308') < 0) {
+          var dRough = rough || nxt.m.indexOf('\u0314') >= 0;
+          var v1 = applyAccent(VOWEL[bl], t.m);
+          var v2 = applyAccent(VOWEL[nl], nxt.m);
+          var seg = (dRough ? 'h' : '') + v1 + v2;
+          if (nxt.m.indexOf('\u0345') >= 0) seg += 'i';
+          out += cap(seg, up);
+          j++;
+          continue;
+        }
+      }
+
+      if (VOWEL[bl]) {
+        var v = applyAccent(VOWEL[bl], t.m);
+        var vs = (rough ? 'h' : '') + v + (t.m.indexOf('\u0345') >= 0 ? 'i' : '');
+        out += cap(vs, up);
+        continue;
+      }
+
+      if (bl === 'γ' && j + 1 < tokens.length) {
+        var gnext = tokens[j + 1].b.toLowerCase();
+        if (gnext === 'γ' || gnext === 'κ' || gnext === 'ξ' || gnext === 'χ') {
+          out += cap('n', up);
+          continue;
+        }
+      }
+
+      if (bl === 'ρ') {
+        out += cap(rough ? 'rh' : 'r', up);
+        continue;
+      }
+
+      if (CONS[bl]) {
+        out += cap(CONS[bl], up);
+        continue;
+      }
+
+      out += t.b;
+    }
+    return out;
+  }
+
+  function formatEtymonText(lang, form, tr, bracketed) {
+    var f = (form || '').trim();
+    if (!f) return '';
+    var ll = langLabel(lang);
+    var isGrc = /^(grc|gk|grc-koi)$/i.test(String(lang || '').trim());
+    var translit = (tr || '').trim();
+    if (!translit && isGrc && /[\u0370-\u03ff\u1f00-\u1fff]/.test(f)) {
+      translit = grcTranslit(f);
+    }
+    var formPart = (translit && translit !== f) ? (f + '(' + translit + ')') : f;
+    var body = ll ? (ll + ', ' + formPart) : formPart;
+    return bracketed ? ('[' + body + ']') : body;
+  }
+
+  function formatGloss(gloss) {
+    var g = (gloss || '').trim();
+    if (!g) return '';
+    var m = g.match(/^([A-Za-z0-9][^一-\u9fff]*?)\s+([\u4e00-\u9fff].*)$/);
+    if (m) return m[1].trim() + ' (' + m[2].trim() + ')';
+    return g;
+  }
+
+  function lookupMorphemeEtymon(form, role, queryWord) {
+    var fl = String(form || '').trim().toLowerCase();
+    var fn = normForm(fl);
+    if (!fl) return null;
+
+    if (role === '詞根') {
+      var best = null, bestScore = 0;
+      for (var i = 0; i < ROOTS.length; i++) {
+        var r = ROOTS[i];
+        var forms = rForms(r).concat(r.forms || [], r.aliases || []);
+        var formHit = false;
+        for (var f = 0; f < forms.length; f++) {
+          var rf = String(forms[f] || '').trim().toLowerCase();
+          if (rf === fl || (fn && normForm(rf) === fn)) { formHit = true; break; }
+        }
+        if (!formHit) continue;
+        var hasWord = queryWord && (r.words || []).some(function (it) {
+          return (it.w || '').trim().toLowerCase() === queryWord;
+        });
+        var sc = hasWord ? 2 : 1;
+        if (sc > bestScore) { best = r; bestScore = sc; if (sc === 2) break; }
+      }
+      if (!best) return null;
+      var rp = ROOT_PIE[best.part + ':' + best.no] || {};
+      var el = rp.el || best.elang || best.lang || '';
+      var et = rp.et || best.etymon || '';
+      if (!et) return null;
+      return { lang: el, form: et, tr: '' };
+    }
+
+    if (role === '前綴' || role === '後綴' || role === '中綴' || /^-|-$/.test(fl)) {
+      var tries = [fl];
+      var stripped = fl.replace(/[()]/g, '');
+      if (stripped !== fl) tries.push(stripped);
+      if (role === '前綴' && !/-$/.test(fl)) tries.push(fl + '-');
+      if (role === '後綴' && !/^-/.test(fl)) tries.push('-' + fl);
+      var bare = fl.replace(/^-+|-+$/g, '');
+      if (bare) tries.push(bare, '-' + bare, bare + '-');
+      for (var k = 0; k < tries.length; k++) {
+        var hit = AFFIX_ETY[tries[k]];
+        if (hit && hit[1]) return { lang: hit[0] || '', form: hit[1], tr: hit[2] || '' };
+      }
+    }
+    return null;
+  }
+
   function renderRootCard(root) {
     var rp = ROOT_PIE[root.part + ':' + root.no] || {};
     var pieHtml = (rp.p || []).map(function (it) {
@@ -221,7 +397,9 @@
     }).join('');
     var rootEn = (rp && rp.e) || root.en || '';
     var glossText = [rootEn, root.zh].filter(Boolean).join(' · ');
-    var etymText = [root.elang || root.lang, root.etymon].filter(Boolean).join(' ');
+    var el = rp.el || root.elang || root.lang || '';
+    var et = rp.et || root.etymon || '';
+    var etymText = et ? formatEtymonText(el, et, '', false) : langLabel(el);
     var kv = [];
     if (glossText) kv.push({ label: '釋義', val: glossText });
     if (etymText) kv.push({ label: '語源', val: etymText });
@@ -521,12 +699,19 @@
       out += '<div class="morph-list">' + morphemes.map(function (m) {
         var rc = roleClass(m.role, m.morph, m.gloss);
         var roleLabel = m.role || (rc === 'infix' ? '中綴' : '');
+        var ety = lookupMorphemeEtymon(m.morph, roleLabel, w);
+        var etyText = ety ? formatEtymonText(ety.lang, ety.form, ety.tr, true) : '';
+        var glossText = formatGloss(m.gloss);
         return '<div class="morph-row">'
           + (roleLabel
             ? '<span class="role-pill' + (rc ? ' role-' + rc : '') + '">' + h(roleLabel) + '</span>'
             : '<span class="role-pill role-empty" aria-hidden="true"></span>')
           + '<span class="morph-code">' + h(m.morph) + '</span>'
-          + '<span class="morph-gloss">' + h(m.gloss) + '</span>'
+          + '<div class="morph-detail">'
+          + (etyText ? '<span class="morph-ety">' + h(etyText) + '</span>' : '')
+          + '<span class="morph-eq">=</span>'
+          + '<span class="morph-gloss">' + h(glossText) + '</span>'
+          + '</div>'
           + '</div>';
       }).join('') + '</div>';
     }
