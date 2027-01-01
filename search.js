@@ -1042,10 +1042,15 @@
       var form = st[1] || '';
       var tr = st[2] || '';
       var gloss = st[3] || '';
+      var op = st[4] || '←';
       var pill = formatEtymonHtml(lang, form, tr);
       if (!pill) return '';
-      return '<span class="echain-arrow" aria-hidden="true">←</span>'
-        + '<span class="echain-step">' + pill
+      var opCls = op === '+' ? 'echain-op echain-plus' : (op === '/' ? 'echain-op echain-alt' : 'echain-arrow');
+      return '<span class="echain-step">'
+        + '<span class="echain-atom">'
+        + '<span class="' + opCls + '" aria-hidden="true">' + h(op) + '</span>'
+        + pill
+        + '</span>'
         + (gloss ? '<span class="echain-gloss">(' + h(gloss) + ')</span>' : '')
         + '</span>';
     }).filter(Boolean).join('');
