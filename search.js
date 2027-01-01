@@ -321,18 +321,22 @@
     return out;
   }
 
-  function formatEtymonText(lang, form, tr, bracketed) {
+  function formatEtymonHtml(lang, form, tr) {
     var f = (form || '').trim();
-    if (!f) return '';
     var ll = langLabel(lang);
+    if (!f) {
+      return ll ? '<span class="ety-pill ety-lang-only"><span class="ety-lang">' + h(ll) + '</span></span>' : '';
+    }
     var isGrc = /^(grc|gk|grc-koi)$/i.test(String(lang || '').trim());
     var translit = (tr || '').trim();
     if (!translit && isGrc && /[\u0370-\u03ff\u1f00-\u1fff]/.test(f)) {
       translit = grcTranslit(f);
     }
-    var formPart = (translit && translit !== f) ? (f + '(' + translit + ')') : f;
-    var body = ll ? (ll + ', ' + formPart) : formPart;
-    return bracketed ? ('[' + body + ']') : body;
+    return '<span class="ety-pill">'
+      + (ll ? '<span class="ety-lang">' + h(ll) + '</span>' : '')
+      + '<span class="ety-form">' + h(f) + '</span>'
+      + (translit && translit !== f ? '<span class="ety-tr">' + h(translit) + '</span>' : '')
+      + '</span>';
   }
 
   function formatGloss(gloss) {
@@ -399,10 +403,10 @@
     var glossText = [rootEn, root.zh].filter(Boolean).join(' · ');
     var el = rp.el || root.elang || root.lang || '';
     var et = rp.et || root.etymon || '';
-    var etymText = et ? formatEtymonText(el, et, '', false) : langLabel(el);
+    var etymHtml = formatEtymonHtml(el, et, '');
     var kv = [];
     if (glossText) kv.push({ label: '釋義', val: glossText });
-    if (etymText) kv.push({ label: '語源', val: etymText });
+    if (etymHtml) kv.push({ label: '語源', html: etymHtml });
     if (root.rsrc) kv.push({ label: '來源', val: root.rsrc });
     if (root.note) kv.push({ label: '備註', val: root.note });
 
@@ -417,7 +421,7 @@
       + '</div>';
     if (kv.length) {
       out += '<dl class="kv-list">' + kv.map(function (row) {
-        return '<div class="kv-row"><dt>' + h(row.label) + '</dt><dd>' + h(row.val) + '</dd></div>';
+        return '<div class="kv-row"><dt>' + h(row.label) + '</dt><dd>' + (row.html ? row.html : h(row.val)) + '</dd></div>';
       }).join('') + '</dl>';
     }
     if (uniq.length) {
@@ -700,15 +704,15 @@
         var rc = roleClass(m.role, m.morph, m.gloss);
         var roleLabel = m.role || (rc === 'infix' ? '中綴' : '');
         var ety = lookupMorphemeEtymon(m.morph, roleLabel, w);
-        var etyText = ety ? formatEtymonText(ety.lang, ety.form, ety.tr, true) : '';
+        var etyHtml = ety ? formatEtymonHtml(ety.lang, ety.form, ety.tr) : '';
         var glossText = formatGloss(m.gloss);
         return '<div class="morph-row">'
+          + '<span class="morph-code">' + h(m.morph) + '</span>'
           + (roleLabel
             ? '<span class="role-pill' + (rc ? ' role-' + rc : '') + '">' + h(roleLabel) + '</span>'
             : '<span class="role-pill role-empty" aria-hidden="true"></span>')
-          + '<span class="morph-code">' + h(m.morph) + '</span>'
           + '<div class="morph-detail">'
-          + (etyText ? '<span class="morph-ety">' + h(etyText) + '</span>' : '')
+          + etyHtml
           + '<span class="morph-eq">=</span>'
           + '<span class="morph-gloss">' + h(glossText) + '</span>'
           + '</div>'
