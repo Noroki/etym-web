@@ -138,6 +138,7 @@
 
   /* ---------- 離線改動 overlay ---------- */
   function loadEdits() {
+    if (window.ETYM_PUBLIC) return;
     try { S.edits = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; } catch (e) { S.edits = {}; }
     ['root', 'word', 'affix'].forEach(function (k) { if (!S.edits[k]) S.edits[k] = {}; });
     applyEdits();
@@ -161,9 +162,11 @@
     btn.disabled = !n;
   }
   function makeExport() {
-    if (S.server) {
+    if (S.server || window.ETYM_PUBLIC) {
       var old = $('btnExport');
       if (old) old.remove();
+      var oldClr = $('btnClearLocal');
+      if (oldClr) oldClr.remove();
       return;
     }
     if ($('btnExport')) { refreshExport(); return; }
@@ -242,6 +245,7 @@
   }
 
   function commit(kind, key, fields, apply) {
+    if (window.ETYM_PUBLIC) return Promise.resolve(false);
     if (S.server) {
       var path = kind === 'root' ? 'api/root' : kind === 'word' ? 'api/rootword' : 'api/affix';
       return post(path, fields).then(function (j) {
@@ -368,13 +372,16 @@
       return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + h(title)
         + (e.revid != null ? ' (revid ' + h(e.revid) + ')' : '') + '</a>';
     }).join('、');
+    var ro = !!window.ETYM_PUBLIC;
     var words = (r.words || []).map(function (w, i) {
       return '<tr data-w="' + i + '">'
         + '<td><a href="#" class="wl" data-w="' + h(w.w) + '">' + h(w.w) + '</a>'
         + (hasSense(w.w) ? ' <a href="#" class="yl" data-w="' + h(w.w) + '" title="睇義項">義</a>' : '')
-        + (w._unsynced ? ' <span class="chip man">本機</span>' : '') + '</td>'
-        + '<td><input data-f="ipa" value="' + h(w.ipa) + '" placeholder="—"></td>'
-        + '<td><input data-f="zh" value="' + h(w.zh) + '" placeholder="—"></td></tr>';
+        + (!ro && w._unsynced ? ' <span class="chip man">本機</span>' : '') + '</td>'
+        + (ro
+          ? '<td class="mono">' + h(w.ipa || '—') + '</td><td>' + h(w.zh || '—') + '</td></tr>'
+          : '<td><input data-f="ipa" value="' + h(w.ipa) + '" placeholder="—"></td>'
+            + '<td><input data-f="zh" value="' + h(w.zh) + '" placeholder="—"></td></tr>');
     }).join('');
 
     d.innerHTML =
@@ -406,24 +413,33 @@
           + '</div>'
         : '')
 
-      + '<div class="box"><h3>義項與來源（可改）</h3>'
-      + '<div class="fld"><label>中文義</label><textarea id="fZh">' + h(r.zh) + '</textarea></div>'
-      + '<div class="fld"><label>英文義</label><input id="fEn" value="' + h(r.en) + '"></div>'
-      + '<div class="fld"><label>祖形</label><div class="row">'
-      + '<input id="fElang" value="' + h(r.elang) + '" placeholder="L / GK">'
-      + '<input id="fEtymon" value="' + h(r.etymon) + '" placeholder="祖形形式"></div></div>'
-      + '<div class="fld"><label>詞根形來源</label><input id="fRsrc" value="' + h(r.rsrc) + '"></div>'
-      + '<div class="fld"><label>祖形來源</label><input id="fEsrc" value="' + h(r.esrc) + '"></div>'
-      + '<div class="fld"><label>附註</label><textarea id="fNote">' + h(r.note) + '</textarea></div>'
-      + '<div class="rowbtns"><button class="primary" id="btnSave">儲存</button>'
-      + '<button id="btnRevert">還原</button>'
-      + '<span class="hint" id="saveHint">' + (S.server ? '寫入 jsonl，舊值留 *_old' : '離線：只存本機') + '</span></div>'
-      + '</div>'
+      + (ro
+        ? '<div class="box"><h3>義項與來源</h3><dl class="kv">'
+          + '<dt>中文義</dt><dd>' + h(r.zh || '—') + '</dd>'
+          + '<dt>英文義</dt><dd>' + h(r.en || '—') + '</dd>'
+          + '<dt>祖形</dt><dd>' + h(((r.elang ? r.elang + ' ' : '') + (r.etymon || '')).trim() || '—') + '</dd>'
+          + (r.rsrc ? '<dt>詞根形來源</dt><dd>' + h(r.rsrc) + '</dd>' : '')
+          + (r.esrc ? '<dt>祖形來源</dt><dd>' + h(r.esrc) + '</dd>' : '')
+          + (r.note ? '<dt>附註</dt><dd style="white-space:pre-wrap">' + h(r.note) + '</dd>' : '')
+          + '</dl></div>'
+        : '<div class="box"><h3>義項與來源（可改）</h3>'
+          + '<div class="fld"><label>中文義</label><textarea id="fZh">' + h(r.zh) + '</textarea></div>'
+          + '<div class="fld"><label>英文義</label><input id="fEn" value="' + h(r.en) + '"></div>'
+          + '<div class="fld"><label>祖形</label><div class="row">'
+          + '<input id="fElang" value="' + h(r.elang) + '" placeholder="L / GK">'
+          + '<input id="fEtymon" value="' + h(r.etymon) + '" placeholder="祖形形式"></div></div>'
+          + '<div class="fld"><label>詞根形來源</label><input id="fRsrc" value="' + h(r.rsrc) + '"></div>'
+          + '<div class="fld"><label>祖形來源</label><input id="fEsrc" value="' + h(r.esrc) + '"></div>'
+          + '<div class="fld"><label>附註</label><textarea id="fNote">' + h(r.note) + '</textarea></div>'
+          + '<div class="rowbtns"><button class="primary" id="btnSave">儲存</button>'
+          + '<button id="btnRevert">還原</button>'
+          + '<span class="hint" id="saveHint">' + (S.server ? '寫入 jsonl，舊值留 *_old' : '離線：只存本機') + '</span></div>'
+          + '</div>')
 
       + '<div class="box"><h3>例詞（' + (r.words || []).length + '）— 點詞查拆解</h3>'
       + '<table class="wt"><tbody id="wtb">' + words + '</tbody></table>'
-      + '<div class="rowbtns"><button class="sm" id="btnSaveW">儲存例詞改動</button>'
-      + '<span class="hint">IPA／中文義留空＝未知</span></div></div>';
+      + (ro ? '' : '<div class="rowbtns"><button class="sm" id="btnSaveW">儲存例詞改動</button>'
+        + '<span class="hint">IPA／中文義留空＝未知</span></div>') + '</div>';
 
     Array.prototype.forEach.call(d.querySelectorAll('.wl'), function (a) {
       a.onclick = function (ev) { ev.preventDefault(); gotoWord(a.dataset.w); };
@@ -432,6 +448,7 @@
       a.onclick = function (ev) { ev.preventDefault(); gotoY(a.dataset.w); };
     });
     if (r.pie) $('btnRootPie').onclick = function () { gotoLibrary('pie', r.pie); };
+    if (ro) return;
     $('btnSave').onclick = function () {
       var fields = {
         zh: $('fZh').value, en: $('fEn').value, elang: $('fElang').value.trim(),
@@ -576,14 +593,20 @@
           }).join('') + '</ul>'
           + ((a.bk || a.djvu) ? '<div class="meta">來源 ' + h(a.bk ? (a.bk + (a.djvu ? '（' + a.djvu + '）' : '')) : a.djvu) + '</div>' : '') + '</div>'
         : '')
-      + '<div class="box"><h3>義項（可改）</h3>'
-      + '<div class="fld"><label>中文義</label><textarea id="afZh">' + h(a.zh) + '</textarea></div>'
-      + '<div class="fld"><label>英文義</label><textarea id="afEn">' + h(a.en) + '</textarea></div>'
-      + (which === 'detail'
-        ? '<div class="fld"><label>語源段</label><textarea id="afEtym" style="min-height:110px">' + h(a.etym) + '</textarea></div>'
-        : '')
-      + '<div class="rowbtns"><button class="primary" id="aSave">儲存</button>'
-      + '<span class="hint">' + (S.server ? '寫入 jsonl，舊值留 *_old' : '離線：只存本機') + '</span></div></div>'
+      + (window.ETYM_PUBLIC
+        ? '<div class="box"><h3>義項</h3><dl class="kv">'
+          + '<dt>中文義</dt><dd style="white-space:pre-wrap">' + h(a.zh || '—') + '</dd>'
+          + '<dt>英文義</dt><dd style="white-space:pre-wrap">' + h(a.en || '—') + '</dd>'
+          + (which === 'detail' && a.etym ? '<dt>語源段</dt><dd style="white-space:pre-wrap">' + h(a.etym) + '</dd>' : '')
+          + '</dl></div>'
+        : '<div class="box"><h3>義項（可改）</h3>'
+          + '<div class="fld"><label>中文義</label><textarea id="afZh">' + h(a.zh) + '</textarea></div>'
+          + '<div class="fld"><label>英文義</label><textarea id="afEn">' + h(a.en) + '</textarea></div>'
+          + (which === 'detail'
+            ? '<div class="fld"><label>語源段</label><textarea id="afEtym" style="min-height:110px">' + h(a.etym) + '</textarea></div>'
+            : '')
+          + '<div class="rowbtns"><button class="primary" id="aSave">儲存</button>'
+          + '<span class="hint">' + (S.server ? '寫入 jsonl，舊值留 *_old' : '離線：只存本機') + '</span></div></div>')
       + '<div class="box"><h3>例詞（' + (a.examples || []).length + '）</h3>'
       + '<table class="wt"><tbody>' + ex + '</tbody></table></div>'
       + ((a.ety_senses && a.ety_senses.length)
@@ -598,6 +621,7 @@
     Array.prototype.forEach.call(d.querySelectorAll('.wl'), function (el) {
       el.onclick = function (ev) { ev.preventDefault(); gotoWord(el.dataset.w); };
     });
+    if (window.ETYM_PUBLIC) return;
     $('aSave').onclick = function () {
       var fields = { zh: $('afZh').value, en: $('afEn').value };
       if (which === 'detail') fields.etym = $('afEtym').value;
