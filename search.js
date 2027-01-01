@@ -522,9 +522,11 @@
         var rc = roleClass(m.role, m.morph, m.gloss);
         var roleLabel = m.role || (rc === 'infix' ? '中綴' : '');
         return '<div class="morph-row">'
+          + (roleLabel
+            ? '<span class="role-pill' + (rc ? ' role-' + rc : '') + '">' + h(roleLabel) + '</span>'
+            : '<span class="role-pill role-empty" aria-hidden="true"></span>')
           + '<span class="morph-code">' + h(m.morph) + '</span>'
           + '<span class="morph-gloss">' + h(m.gloss) + '</span>'
-          + (roleLabel ? '<span class="role-pill' + (rc ? ' role-' + rc : '') + '">' + h(roleLabel) + '</span>' : '')
           + '</div>';
       }).join('') + '</div>';
     }

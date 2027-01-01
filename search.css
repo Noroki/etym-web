@@ -268,10 +268,12 @@ a{color:inherit;text-decoration:none}
   display:grid;gap:6px;margin-bottom:12px;
 }
 .morph-row{
-  display:grid;grid-template-columns:minmax(96px,auto) 1fr auto;align-items:center;gap:10px 14px;
+  display:grid;grid-template-columns:52px minmax(96px,auto) 1fr;align-items:center;gap:10px 14px;
   padding:8px 12px;border-radius:10px;
   background:var(--card-hover);border:1px solid var(--line);
 }
+.morph-row .role-pill{justify-self:start;min-width:46px;text-align:center}
+.role-pill.role-empty{background:transparent;padding:0}
 .morph-code{
   font-family:var(--mono);font-size:14px;font-weight:700;color:var(--fg);
 }
