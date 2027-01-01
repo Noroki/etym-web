@@ -317,7 +317,7 @@
   /* ---------- 語源語言標籤 + 古希臘語轉寫 ---------- */
   var LANG_LABELS = {
     grc: ['Gk', 'Ancient Greek'], GK: ['Gk', 'Ancient Greek'], Gk: ['Gk', 'Ancient Greek'], gk: ['Gk', 'Ancient Greek'],
-    la: ['Lat', 'Latin'], L: ['Lat', 'Latin'],
+    la: ['L', 'Latin'], L: ['L', 'Latin'],
     ang: ['OE', 'Old English'], OE: ['OE', 'Old English'],
     fr: ['Fr', 'French'], F: ['Fr', 'French'],
     fro: ['OFr', 'Old French'], OF: ['OFr', 'Old French'],

@@ -278,9 +278,9 @@ a{color:inherit;text-decoration:none}
 /* Structured morpheme breakdown */
 .morph-bar{
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  padding:12px 15px;border-radius:12px;
-  background:var(--mono-bg);border:1px solid var(--line);
-  margin-bottom:12px;
+  padding:2px 0 12px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:4px;
 }
 .morph-formula{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .morph-pill{
