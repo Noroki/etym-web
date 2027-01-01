@@ -46,8 +46,28 @@
   var AFFIXES = [];
   var AFFIX_FORM_SET = {};
   var AFFIX_ETY = {};
+  var HIST_CHAINS = {};
+  var histChainsReady = false;
+  var histChainsPromise = null;
   var splitReady = false;
   var splitPromise = null;
+
+  function ensureHistChains() {
+    if (histChainsReady) return Promise.resolve(HIST_CHAINS);
+    if (histChainsPromise) return histChainsPromise;
+    histChainsPromise = loadChunk('etym-chains.js', 'ETYM_HIST_CHAINS')
+      .then(function () {
+        HIST_CHAINS = window.ETYM_HIST_CHAINS || {};
+        histChainsReady = true;
+        return HIST_CHAINS;
+      })
+      .catch(function () {
+        HIST_CHAINS = {};
+        histChainsReady = true;
+        return HIST_CHAINS;
+      });
+    return histChainsPromise;
+  }
 
   function rebuildChains() {
     CHAINS = window.ETYM_CHAINS || {};
@@ -317,19 +337,32 @@
   /* ---------- 語源語言標籤 + 古希臘語轉寫 ---------- */
   var LANG_LABELS = {
     grc: ['Gk', 'Ancient Greek'], GK: ['Gk', 'Ancient Greek'], Gk: ['Gk', 'Ancient Greek'], gk: ['Gk', 'Ancient Greek'],
+    'grc-koi': ['KGk', 'Koine Greek'], 'grc-att': ['AttGk', 'Attic Greek'], gkm: ['MGk', 'Medieval Greek'], 'grk-pro': ['PGk', 'Proto-Greek'],
     la: ['L', 'Latin'], L: ['L', 'Latin'],
-    ang: ['OE', 'Old English'], OE: ['OE', 'Old English'],
-    fr: ['F', 'French'], F: ['F', 'French'],
-    fro: ['OF', 'Old French'], OF: ['OF', 'Old French'],
-    enm: ['ME', 'Middle English'], ME: ['ME', 'Middle English'],
-    'gem-pro': ['PG', 'Proto-Germanic'],
-    'ine-pro': ['PIE', 'Proto-Indo-European'],
-    de: ['De', 'German'], it: ['I', 'Italian'], es: ['Esp', 'Spanish'], pt: ['Por', 'Portuguese'], nl: ['Nl', 'Dutch'],
-    'grc-koi': ['KGk', 'Koine Greek'],
     LL: ['LL', 'Late Latin'], 'la-lat': ['LL', 'Late Latin'],
     ML: ['ML', 'Medieval Latin'], 'la-med': ['ML', 'Medieval Latin'],
     NL: ['NL', 'New Latin'], 'la-new': ['NL', 'New Latin'],
-    en: ['E', 'English'], xno: ['AN', 'Anglo-Norman']
+    'la-vul': ['VL', 'Vulgar Latin'], 'la-cla': ['CL', 'Classical Latin'], 'la-ecc': ['EL', 'Ecclesiastical Latin'],
+    'la-eme': ['EML', 'Early Medieval Latin'], 'la-ren': ['RL', 'Renaissance Latin'],
+    'itc-ola': ['OL', 'Old Latin'], 'itc-pro': ['PIt', 'Proto-Italic'],
+    ang: ['OE', 'Old English'], OE: ['OE', 'Old English'],
+    enm: ['ME', 'Middle English'], ME: ['ME', 'Middle English'], 'en-ear': ['EModE', 'Early Modern English'],
+    en: ['E', 'English'], sco: ['Sc', 'Scots'],
+    'gem-pro': ['PG', 'Proto-Germanic'], 'gmw-pro': ['PWG', 'Proto-West Germanic'],
+    non: ['ON', 'Old Norse'], frk: ['Frk', 'Frankish'], got: ['Got', 'Gothic'],
+    de: ['De', 'German'], nl: ['Nl', 'Dutch'], dum: ['MDu', 'Middle Dutch'], odt: ['ODu', 'Old Dutch'], gml: ['MLG', 'Middle Low German'], sv: ['Sv', 'Swedish'], af: ['Af', 'Afrikaans'],
+    fr: ['F', 'French'], F: ['F', 'French'],
+    fro: ['OF', 'Old French'], OF: ['OF', 'Old French'], frm: ['MF', 'Middle French'], 'fro-nor': ['NF', 'Norman Old French'],
+    xno: ['AN', 'Anglo-Norman'], 'xno-law': ['LawF', 'Law French'],
+    it: ['I', 'Italian'], 'roa-oit': ['OIt', 'Old Italian'],
+    es: ['Esp', 'Spanish'], osp: ['OSp', 'Old Spanish'],
+    pt: ['Por', 'Portuguese'], oc: ['Oc', 'Occitan'], pro: ['OOc', 'Old Occitan'], ca: ['Ca', 'Catalan'], 'roa-oca': ['OCa', 'Old Catalan'],
+    'ine-pro': ['PIE', 'Proto-Indo-European'],
+    'cel-pro': ['PCel', 'Proto-Celtic'], 'cel-gau': ['Gau', 'Gaulish'], cel: ['Cel', 'Celtic'],
+    ar: ['Ar', 'Arabic'], arc: ['Arc', 'Aramaic'], sa: ['Skt', 'Sanskrit'], 'sem-pro': ['PSem', 'Proto-Semitic'],
+    ett: ['Etr', 'Etruscan'], peo: ['OPers', 'Old Persian'],
+    ru: ['Ru', 'Russian'], pl: ['Pl', 'Polish'], uk: ['Uk', 'Ukrainian'],
+    ja: ['Ja', 'Japanese'], ko: ['Ko', 'Korean'], zh: ['Zh', 'Chinese'], ms: ['Ms', 'Malay']
   };
   function langInfo(code) {
     if (!code) return null;
@@ -346,10 +379,10 @@
     var c = raw.toLowerCase();
     if (!c) return '';
     if (raw === 'NL') return 'ety-lat';
-    if (/^(grc|gk|grc-koi|gkm|el)$/.test(c)) return 'ety-grc';
-    if (/^(la|l|ll|ml|la-lat|la-med|la-new|la-vul|la-cla|la-ecc|itc-pro)$/.test(c)) return 'ety-lat';
-    if (/^(ang|oe|enm|me|en|gem-pro|gmw-pro|non|de|nl|goh|gmh|osx|got|sv|da|no)$/.test(c)) return 'ety-ger';
-    if (/^(fr|f|fro|of|frm|xno|es|it|pt|oc|ca|ro|roa-pro)$/.test(c)) return 'ety-fra';
+    if (/^(grc|gk|grc-koi|grc-att|gkm|grk-pro|el)$/.test(c)) return 'ety-grc';
+    if (/^(la|l|ll|ml|la-lat|la-med|la-new|la-vul|la-cla|la-ecc|la-eme|la-ren|itc-ola|itc-pro)$/.test(c)) return 'ety-lat';
+    if (/^(ang|oe|enm|enm-nor|me|en|en-ear|gem|gem-pro|gmw-pro|gmq|non|frk|de|nl|dum|odt|gml|goh|gmh|osx|got|sv|da|no|sco|af)$/.test(c)) return 'ety-ger';
+    if (/^(fr|f|fro|fro-nor|of|frm|xno|xno-law|es|osp|it|roa-oit|pt|oc|pro|ca|roa-oca|ro|roa-pro)$/.test(c)) return 'ety-fra';
     if (/^(ine-pro|pie)$/.test(c)) return 'ety-pie';
     return '';
   }
@@ -455,7 +488,7 @@
     if (!f) {
       return ll ? '<span class="ety-pill ety-lang-only' + famCls + '"><span class="ety-lang"' + tipAttr + '>' + h(ll) + '</span></span>' : '';
     }
-    var isGrc = /^(grc|gk|grc-koi)$/i.test(String(lang || '').trim());
+    var isGrc = /^(grc|gk|grc-koi|grc-att)$/i.test(String(lang || '').trim());
     var translit = (tr || '').trim();
     if (!translit && isGrc && /[\u0370-\u03ff\u1f00-\u1fff]/.test(f)) {
       translit = grcTranslit(f);
@@ -1002,6 +1035,29 @@
     return { html: '<div class="morph-gloss-block">' + lines.join('') + '</div>', block: true };
   }
 
+  function renderHistChainHtml(w, rec) {
+    if (!rec || !rec.s || !rec.s.length) return '';
+    var stepsHtml = rec.s.map(function (st) {
+      var lang = st[0] || '';
+      var form = st[1] || '';
+      var tr = st[2] || '';
+      var gloss = st[3] || '';
+      var pill = formatEtymonHtml(lang, form, tr);
+      if (!pill) return '';
+      return '<span class="echain-arrow" aria-hidden="true">←</span>'
+        + '<span class="echain-step">' + pill
+        + (gloss ? '<span class="echain-gloss">(' + h(gloss) + ')</span>' : '')
+        + '</span>';
+    }).filter(Boolean).join('');
+    if (!stepsHtml) return '';
+    var revTip = rec.r ? ' title="Wiktionary rev. ' + h(rec.r) + '"' : '';
+    return '<div class="echain">'
+      + '<span class="echain-head">' + h(w) + '</span>'
+      + stepsHtml
+      + '<span class="echain-src"' + revTip + '>Wiktionary</span>'
+      + '</div>';
+  }
+
   function renderSplitBody(w, entry) {
     var parts = entry.p || [];
     var out = '';
@@ -1057,6 +1113,8 @@
     }
 
     var kvRows = [];
+    var histHtml = renderHistChainHtml(w, HIST_CHAINS[w]);
+    if (histHtml) kvRows.push({ label: '詞源鏈', html: histHtml });
     if (entry.l) kvRows.push({ label: '字面義', val: entry.l });
     if (entry.z) kvRows.push({ label: '詞義', html: renderGlossHtml(entry.z) });
     if (entry.n) kvRows.push({ label: '附註', val: entry.n });
@@ -1140,6 +1198,13 @@
       syncUrl('split', w, currentKind, false);
       ensureSplitData().then(function () { runSplit(w, false, autoKind, !!pushUrl); }).catch(function (err) {
         $('status').textContent = err.message || '載入失敗';
+      });
+      return;
+    }
+
+    if (!histChainsReady && DICT[w] && (currentKind === 'etym' || currentKind === 'all')) {
+      ensureHistChains().then(function () {
+        if (currentWord === w) runSplit(w, false, autoKind, !!pushUrl);
       });
       return;
     }

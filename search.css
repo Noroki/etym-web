@@ -412,6 +412,32 @@ button.morph-pill.morph-link:hover{
 }
 .sense-text{color:var(--fg);min-width:0}
 
+/* Historical etymology chain (詞源鏈) */
+.echain{
+  display:flex;flex-wrap:wrap;align-items:baseline;
+  gap:5px 6px;line-height:1.7;
+}
+.echain-head{
+  font-family:var(--mono);font-size:13.5px;font-weight:700;
+  color:var(--fg);
+}
+.echain-arrow{
+  color:var(--muted);font-size:13px;font-weight:500;
+  user-select:none;opacity:.75;
+}
+.echain-step{
+  display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px;
+}
+.echain-gloss{
+  font-size:12.5px;color:var(--muted);line-height:1.45;
+}
+.echain-src{
+  font-size:11px;font-weight:600;color:var(--muted);
+  background:var(--mono-bg);border:1px solid var(--line);
+  padding:0 6px;border-radius:999px;margin-left:2px;
+  cursor:default;
+}
+
 .split-rel{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .split-rel .sub-label{margin-top:0}
 .split-rel-row{
