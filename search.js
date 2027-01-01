@@ -218,16 +218,19 @@
     if (groups.length) {
       out += '<h3 class="card-title" style="' + (rel.length ? 'margin-top:16px' : '') + '">所屬詞根與同根例詞</h3>';
       out += groups.map(function (root) {
-        var rkey = root.part + '|' + root.no;
+        var rkey = root.part + ':' + root.no;
         var rp = ROOT_PIE[rkey] || {};
-        var pieHtml = (rp.c || []).map(function (p) { return '<span class="chip pie">' + h(p) + '</span>'; }).join('')
-          + (rp.u || []).map(function (p) { return '<span class="chip pie-u">' + h(p) + ' ?</span>'; }).join('');
+        var pieHtml = (rp.p || []).map(function (it) {
+          return '<span class="chip ' + (it.c ? 'pie' : 'pie-u') + '">'
+            + h(it.f) + (it.c ? '' : ' ?') + '</span>';
+        }).join('');
+        var rootEn = (rp && rp.e) || root.en || '';
         var words = (root.words || []).map(function (it) { return (it.w || '').trim(); }).filter(Boolean);
         var uniq = [];
         words.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
         return '<div class="root-group"><div class="root-head"><b>' + h(rForms(root).join(', ')) + '</b>'
           + pieHtml
-          + '<span class="root-gloss">' + h([root.en, root.zh].filter(Boolean).join(' · ')) + '</span></div>'
+          + '<span class="root-gloss">' + h([rootEn, root.zh].filter(Boolean).join(' · ')) + '</span></div>'
           + '<div class="word-chips">' + uniq.slice(0, 36).map(function (word) {
             return '<button type="button" class="chip" data-word="' + h(word) + '">' + h(word) + '</button>';
           }).join('')
@@ -274,6 +277,162 @@
     } catch (e) {}
   }
 
+  function roleClass(role, morph, gloss) {
+    if (role === '詞根') return 'root';
+    if (role === '前綴') return 'prefix';
+    if (role === '後綴') return 'suffix';
+    if (role === '中綴' || /中綴|連接字母/.test(gloss || '')) return 'infix';
+    if (!role && morph) {
+      if (/^-.*-$/.test(morph)) return 'infix';
+      if (/-$/.test(morph)) return 'prefix';
+      if (/^-/.test(morph)) return 'suffix';
+    }
+    return '';
+  }
+
+  function renderSplitBody(w, lines, meta) {
+    var formula = null;
+    var morphemes = [];
+    var kvRows = [];
+    var relItems = [];
+    var extraLines = [];
+    var inRel = false;
+    var inCompare = false;
+
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i];
+      var line = raw.trim();
+      if (!line) continue;
+      if (i === 0 && /^etym\s+/i.test(line)) continue;
+
+      if (inCompare) {
+        extraLines.push(raw);
+        continue;
+      }
+      if (/^拆法比對/.test(line)) {
+        inCompare = true;
+        inRel = false;
+        extraLines.push(raw);
+        continue;
+      }
+
+      if (/^詞形關聯/.test(line)) {
+        if (/本機未收錄/.test(line)) {
+          inRel = false;
+        } else {
+          inRel = true;
+        }
+        continue;
+      }
+
+      if (inRel) {
+        var rm = line.match(/^([^\s→]+)\s*→\s*([^\s\[]+?)(?:\s+\[(.+)\])?$/);
+        if (rm) {
+          relItems.push({ from: rm[1], to: rm[2], note: rm[3] || '' });
+          continue;
+        }
+        inRel = false;
+      }
+
+      if (!formula) {
+        var fm = line.match(/^(.+?)\s+〔(.+?)〕$/);
+        if (fm) {
+          var parts = fm[1].split(/\s*•\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+          if (parts.length) {
+            formula = { parts: parts, source: fm[2].trim() };
+            continue;
+          }
+        }
+      }
+
+      var mm = line.match(/^(\S+)\s+\{([^}]*)\}(?:\s+(\S+))?$/);
+      if (mm) {
+        morphemes.push({
+          morph: mm[1],
+          gloss: mm[2].trim(),
+          role: (mm[3] || '').trim()
+        });
+        continue;
+      }
+
+      var kv = line.match(/^(字面義|音標|詞義)[：:]\s*(.+)$/);
+      if (kv) {
+        if (kv[1] === '音標' && meta.ipa) continue;
+        kvRows.push({ label: kv[1], val: kv[2].trim() });
+        continue;
+      }
+
+      extraLines.push(raw);
+    }
+
+    var roleByMorph = {};
+    morphemes.forEach(function (m) {
+      roleByMorph[m.morph] = roleClass(m.role, m.morph, m.gloss);
+    });
+
+    var out = '';
+    if (formula) {
+      out += '<div class="morph-bar"><div class="morph-formula">'
+        + formula.parts.map(function (p) {
+          var rc = roleByMorph[p] || roleClass('', p, '');
+          return '<span class="morph-pill' + (rc ? ' morph-' + rc : '') + '">' + h(p) + '</span>';
+        }).join('<span class="morph-plus">+</span>')
+        + '</div><span class="morph-src">' + h(formula.source) + '</span></div>';
+    }
+
+    if (morphemes.length) {
+      out += '<div class="morph-list">' + morphemes.map(function (m) {
+        var rc = roleClass(m.role, m.morph, m.gloss);
+        var roleLabel = m.role || (rc === 'infix' ? '中綴' : '');
+        return '<div class="morph-row">'
+          + '<span class="morph-code">' + h(m.morph) + '</span>'
+          + '<span class="morph-gloss">' + h(m.gloss) + '</span>'
+          + (roleLabel ? '<span class="role-pill' + (rc ? ' role-' + rc : '') + '">' + h(roleLabel) + '</span>' : '')
+          + '</div>';
+      }).join('') + '</div>';
+    }
+
+    if (kvRows.length) {
+      out += '<dl class="kv-list">' + kvRows.map(function (r) {
+        return '<div class="kv-row"><dt>' + h(r.label) + '</dt><dd>' + h(r.val) + '</dd></div>';
+      }).join('') + '</dl>';
+    }
+
+    if (relItems.length) {
+      var relSet = {};
+      (RELATIONS[w] || []).forEach(function (x) { relSet[String(x).toLowerCase()] = true; });
+      var allCovered = relItems.every(function (it) {
+        var f = it.from.toLowerCase(), t = it.to.toLowerCase();
+        return (f === w || relSet[f]) && (t === w || relSet[t]);
+      });
+      if (!allCovered) {
+        out += '<div class="split-rel"><div class="sub-label">詞形關聯</div>'
+          + relItems.map(function (it) {
+            var renderW = function (word) {
+              return word.toLowerCase() === w
+                ? '<span class="split-rel-cur">' + h(word) + '</span>'
+                : '<button type="button" class="chain-link" data-word="' + h(word) + '">' + h(word) + '</button>';
+            };
+            return '<div class="split-rel-row">' + renderW(it.from)
+              + '<span class="chain-sep">→</span>' + renderW(it.to)
+              + (it.note ? '<span class="split-rel-note">' + h(it.note) + '</span>' : '')
+              + '</div>';
+          }).join('') + '</div>';
+      }
+    }
+
+    if (extraLines.length) {
+      var cleaned = extraLines.map(function (s) { return s.replace(/^\s{2}/, ''); }).join('\n');
+      if (!out) {
+        out += '<div class="split-note">' + h(cleaned) + '</div>';
+      } else {
+        out += '<pre class="split-pre split-extra">' + h(cleaned) + '</pre>';
+      }
+    }
+
+    return out || '<pre class="split-pre">' + h(lines.join('\n')) + '</pre>';
+  }
+
   function runSplit(raw, pushHistory) {
     var w = (raw || '').trim().toLowerCase();
     $('query').value = w;
@@ -316,7 +475,7 @@
         + (meta.ipa ? '<span class="ipa">' + h(meta.ipa) + '</span>' : '')
         + (meta.zh ? '<span class="gloss">' + h(meta.zh) + '</span>' : '')
         + '</div>'
-        + '<pre class="split-pre">' + h(lines.join('\n')) + '</pre>'
+        + renderSplitBody(w, lines, meta)
         + '</article>'
       );
       var chainHtml = renderChainCard(w);
