@@ -1,207 +1,82 @@
-﻿<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="英語詞根拆詞查詢與印歐同源轉寫。">
 <title>英語詞根庫</title>
-<link rel="stylesheet" href="style.css?v=72a9a7e13792">
-<script>addEventListener("DOMContentLoaded",function(){var h=document.querySelector("header");function f(){document.documentElement.style.setProperty("--hh",h.offsetHeight+"px")}f();addEventListener("resize",f);if(window.ResizeObserver)new ResizeObserver(f).observe(h)})</script>
-<script>window.ETYM_DATA_BASE="https://cdn.jsdelivr.net/gh/Noroki/etym-web-data@main/data/";window.ETYM_PUBLIC=true;</script>
+<link rel="stylesheet" href="search.css?v=b4412c725459">
+<script>window.ETYM_DATA_BASE="https://cdn.jsdelivr.net/gh/Noroki/etym-web-data@main/data/";</script>
 </head>
 <body>
-<header>
-  <h1>英語詞根庫 <span id="hSub"></span></h1>
-  <nav class="tabs">
-    <button id="tabRoot" class="on" data-tab="root">詞根</button>
-    <button id="tabPie" data-tab="pie">PIE</button>
-    <button id="tabAffix" data-tab="affix">詞綴</button>
-    <button id="tabWiki" data-tab="wiki">詞典層</button>
-    <button id="tabY" data-tab="y">詞義</button>
-    <button id="tabSplit" data-tab="split">拆詞</button>
-    <button id="tabTranscribe" data-tab="transcribe">同源轉寫</button>
-    <button id="tabGrammar" data-tab="grammar">文法規則</button>
-    <button id="tabLibrary" data-tab="library">匯出資料</button>
-    <button id="tabStat" data-tab="stat">統計</button>
-    <span class="grow"></span>
-    <span id="mode" class="pill">連線中…</span>
-    <button id="btnTheme" class="sm" title="切換深淺色">◐</button>
-  </nav>
-
-  <div class="bar" id="barRoot">
-    <input id="q" placeholder="搜詞根／PIE 星號形／中文義／例詞…">
-    <select id="fPart">
-      <option value="">分區：全部</option>
-      <option value="100">第二部分 常用 120</option>
-      <option value="300">第三部分 341</option>
-      <option value="ex">練習段例註 2</option>
-    </select>
-    <select id="fEty">
-      <option value="">祖形：全部</option>
-      <option value="has">有祖形形式</option>
-      <option value="none">缺祖形形式</option>
-      <option value="chk">祖形來源待核</option>
-      <option value="noesrc">無祖形來源</option>
-    </select>
-    <select id="fSrc">
-      <option value="">詞根形來源：全部</option>
-      <option value="wiktionary">未對書（Wiktionary）</option>
-      <option value="ocr">書本 OCR 還原</option>
-      <option value="empty">無來源</option>
-      <option value="book">《英語詞根》</option>
-    </select>
-    <button id="btnReset" class="sm">✕ 清篩選</button>
-  </div>
-
-  <div class="bar" id="barAffix" hidden>
-    <input id="qa" placeholder="搜詞綴形／義／例詞…">
-    <select id="faKind">
-      <option value="">類型：全部</option>
-      <option value="prefix">前綴</option>
-      <option value="suffix">後綴</option>
-    </select>
-    <select id="faSet">
-      <option value="">來源：全部</option>
-      <option value="detail">詳解 101</option>
-      <option value="brief">簡介 309</option>
-    </select>
-    <select id="faGloss">
-      <option value="">義項：全部</option>
-      <option value="nogh">缺中文義</option>
-      <option value="gh">有中文義</option>
-    </select>
-    <button id="btnResetA" class="sm">✕ 清篩選</button>
-  </div>
-
-  <div class="bar" id="barWiki" hidden>
-    <input id="qw" placeholder="搜詞／PIE／祖形／拆法…" style="flex:1;min-width:200px">
-    <select id="fw">
-      <option value="">篩選：全部</option>
-      <option value="pie">有 PIE</option>
-      <option value="ety">有拉丁／希臘祖形</option>
-      <option value="cog">有同源詞</option>
-      <option value="diff">詞典拆法 ≠ 書本拆法</option>
-    </select>
-    <button id="btnResetW" class="sm">✕ 清篩選</button>
-    <span class="hint" id="wHint"></span>
-  </div>
-
-  <div class="bar" id="barY" hidden>
-    <input id="qy" placeholder="搜詞／詞根／義項（空白分隔＝全部要中）" style="flex:1;min-width:200px">
-    <select id="fySrc">
-      <option value="">來源：全部</option>
-      <option value="book">書本 djvu 行</option>
-      <option value="deriv">派生詞（附母條目）</option>
-      <option value="note">有附註（書無條目／OCR）</option>
-    </select>
-    <button id="btnResetY" class="sm">✕ 清篩選</button>
-    <span class="hint" id="yHint"></span>
-  </div>
-
-  <div class="bar" id="barSplit" hidden>
-    <input id="qs" placeholder="輸入英文詞查拆解（例：anthropology）" style="flex:1;min-width:220px">
-    <button id="btnSplit" class="primary">拆</button>
-    <span class="hint" id="splitHint"></span>
-  </div>
-  <div class="bar" id="barLibrary" hidden>
-    <select id="libraryKind" aria-label="資料類型">
-      <option value="pie">PIE 詞條</option>
-      <option value="forms">詞根形態</option>
-      <option value="cognates">同源詞群</option>
-      <option value="old">古英語</option>
-      <option value="verbs">動詞變位</option>
-      <option value="grammar">文法規則</option>
-      <option value="audit">詞典審核</option>
-    </select>
-    <input id="libraryQuery" placeholder="搜尋詞形、釋義或語言…" style="flex:1;min-width:180px">
-    <span id="libraryHint" class="hint"></span>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="?" id="brandLink">
+      <span class="brand-mark" aria-hidden="true">*</span>
+      <span class="brand-text">英語詞根庫</span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="功能切換">
+      <button id="tabSplit" class="tab on" type="button" role="tab" aria-selected="true" aria-controls="viewSplit">拆詞</button>
+      <button id="tabTrans" class="tab" type="button" role="tab" aria-selected="false" aria-controls="viewTrans">轉寫</button>
+    </nav>
+    <button id="btnTheme" class="theme-btn" type="button" title="切換深／淺色" aria-label="切換深／淺色">☾</button>
   </div>
 </header>
 
-<main id="viewRoot">
-  <div id="listWrap">
-    <table id="list">
-      <thead><tr><th>詞頭</th><th>英中文義</th><th>祖形</th><th>來源</th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-    <div id="pager" class="meta" style="padding:10px 12px 40px"></div>
-  </div>
-  <div id="detail"><p class="hint">← 左邊揀一條詞根</p></div>
-</main>
-
-<main id="viewAffix" hidden>
-  <div id="alistWrap" style="overflow:auto;border-right:1px solid var(--line)">
-    <table id="alist">
-      <thead><tr><th>類型</th><th>詞綴</th><th>義</th><th>例詞</th></tr></thead>
-      <tbody id="arows"></tbody>
-    </table>
-    <div id="apager" class="meta" style="padding:10px 12px 40px"></div>
-  </div>
-  <div id="adetail"><p class="hint">← 左邊揀一條詞綴</p></div>
-</main>
-
-<main id="viewWiki" hidden>
-  <div id="wlistWrap" style="overflow:auto;border-right:1px solid var(--line)">
-    <table id="wlist">
-      <thead><tr><th>詞</th><th>PIE</th><th>祖形</th><th>詞典拆法</th><th>同源</th></tr></thead>
-      <tbody id="wrows"></tbody>
-    </table>
-    <div id="wpager" class="meta" style="padding:10px 12px 40px"></div>
-  </div>
-  <div id="wdetail"><p class="hint">← 左邊揀一個詞（資料來源：Wiktionary，逐條附 revid）</p></div>
-</main>
-
-<main id="viewY" hidden>
-  <div id="ylistWrap" style="overflow:auto;border-right:1px solid var(--line)">
-    <table id="ylist">
-      <thead><tr><th>詞</th><th>詞根</th><th>義</th><th>來源</th></tr></thead>
-      <tbody id="yrows"></tbody>
-    </table>
-    <div id="ypager" class="meta" style="padding:10px 12px 40px"></div>
-  </div>
-  <div id="ydetail"><p class="hint">← 左邊揀一個詞（義項全部人手對過書本 djvu）</p></div>
-</main>
-
-<div id="viewSplit" hidden>
-  <pre class="out" id="splitOut">輸入一個詞，或者喺「詞根／詞綴」頁點例詞。</pre>
-  <div class="box" id="chainOut" hidden></div>
-  <div class="box" id="relationOut" hidden></div>
-</div>
-
-<div id="viewTranscribe" hidden>
-  <div class="box tr-card">
-    <div class="tr-head">
-      <h3>同源轉寫</h3>
-      <div class="tr-examples">
-        <span class="hint">試句：</span>
-        <button type="button" class="sm tr-ex" data-src="fr" data-tgt="en" data-s="Je connais beaucoup de mots">FR→EN</button>
-        <button type="button" class="sm tr-ex" data-src="es" data-tgt="en" data-s="Esta casa es actual y muy buena">ES→EN</button>
-        <button type="button" class="sm tr-ex" data-src="fr" data-tgt="es" data-s="Je suis un étudiant">FR→ES</button>
-        <button type="button" class="sm tr-ex" data-src="ang" data-tgt="en" data-s="Ic eom gōd god">OE→EN</button>
+<main class="page">
+  <section id="viewSplit" role="tabpanel" aria-labelledby="tabSplit">
+    <div class="hero">
+      <h1>英語拆詞</h1>
+      <p>輸入英文詞，即時睇詞根詞綴拆解、派生鏈、PIE 同同根詞。</p>
+    </div>
+    <form id="searchForm" class="search" role="search">
+      <label class="sr-only" for="query">輸入英文詞查拆解</label>
+      <input id="query" type="search" placeholder="例如：anthropology、international、biology、photograph…" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="submit">拆詞</button>
+    </form>
+    <div class="suggest" aria-label="推介查詢詞">
+      <span class="suggest-label">試吓查</span>
+      <div id="suggestChips" class="suggest-chips"></div>
+      <button id="btnShuffle" class="suggest-refresh" type="button" title="換一批推介詞">↻ 換一批</button>
+    </div>
+    <div id="resultBar" class="result-bar" hidden>
+      <div class="result-bar-left">
+        <button id="btnBack" class="back-btn" type="button" hidden>← 返回</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
       </div>
     </div>
-    <div class="tr-grid">
-      <select id="trSrc" aria-label="來源語言"></select>
-      <button type="button" class="sm tr-swap" id="trSwap" title="對調語言">⇄</button>
-      <select id="trTgt" aria-label="目標語言"></select>
-    </div>
-    <textarea id="trSent" rows="2" placeholder="輸入句子，例如：Je connais beaucoup de mots"></textarea>
-    <div id="trOut"></div>
-    <p class="hint" style="margin:10px 0 0">真同源同「意譯」分開標；重音 exact 先行（esta≠está）；非英文目標直接搵同源簇，唔經英文中轉。來源：en.wiktionary（cognate-transcribe-latest.json）。</p>
-  </div>
-</div>
+    <p id="idleStatus" class="status idle" role="status" aria-live="polite">載入拆詞庫中…</p>
+    <section id="results" class="results" aria-label="拆詞結果"></section>
+  </section>
 
-<main id="viewLibrary" hidden>
-  <div id="libraryListWrap">
-    <p id="libraryNotice" class="hint"></p>
-    <table><thead><tr><th>詞條</th><th>資料</th></tr></thead><tbody id="libraryRows"></tbody></table>
-    <div id="libraryPager" class="meta"></div>
-  </div>
-  <div id="libraryDetail"><p class="hint">← 揀一個詞條睇詳細資料</p></div>
+  <section id="viewTrans" role="tabpanel" aria-labelledby="tabTrans" hidden>
+    <div class="hero">
+      <h1>同源轉寫</h1>
+      <p>輸入歐洲語言句子，對照真同源詞同「意譯」；非英文目標直接經同源簇配對。</p>
+    </div>
+    <div class="tr-card">
+      <div class="tr-langs">
+        <select id="trSrc" class="tr-select" aria-label="來源語言"></select>
+        <button id="trSwap" class="tr-swap" type="button" title="對調語言" aria-label="對調語言">⇄</button>
+        <select id="trTgt" class="tr-select" aria-label="目標語言"></select>
+      </div>
+      <label class="sr-only" for="trSent">輸入句子</label>
+      <textarea id="trSent" rows="4" spellcheck="false" placeholder="輸入句子，例如：Je connais beaucoup de mots"></textarea>
+      <div class="tr-actions">
+        <span class="suggest-label">試句</span>
+        <button type="button" class="chip tr-ex" data-src="fr" data-tgt="en" data-s="Je connais beaucoup de mots">FR→EN</button>
+        <button type="button" class="chip tr-ex" data-src="es" data-tgt="en" data-s="Esta casa es actual y muy buena">ES→EN</button>
+        <button type="button" class="chip tr-ex" data-src="fr" data-tgt="es" data-s="Je suis un étudiant">FR→ES</button>
+        <button type="button" class="chip tr-ex" data-src="ang" data-tgt="en" data-s="Ic eom gōd god">OE→EN</button>
+        <button type="button" class="secondary tr-clear" id="btnTrClear">清空</button>
+      </div>
+    </div>
+    <p id="trStatus" class="status" role="status" aria-live="polite">真同源同「意譯」分開標；重音 exact 先行（esta≠está）。</p>
+    <div id="trOut" class="tr-out"></div>
+  </section>
 </main>
 
-<div id="viewStat" hidden></div>
-
 <script src="https://cdn.jsdelivr.net/gh/Noroki/etym-web-data@main/data/manifest.js"></script>
-<script src="app.js?v=1de0b4bc2966"></script>
+<script src="search.js?v=fdb6875f75be"></script>
 </body>
 </html>
