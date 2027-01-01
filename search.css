@@ -21,6 +21,21 @@
   --teal-soft:#e6f7f5;
   --purple:#6d28d9;
   --purple-soft:#f1ebfe;
+  --fam-grc:#3730a3;
+  --fam-grc-bg:#eef2ff;
+  --fam-grc-bd:#c7d2fe;
+  --fam-lat:#92400e;
+  --fam-lat-bg:#fffbeb;
+  --fam-lat-bd:#fde68a;
+  --fam-ger:#166534;
+  --fam-ger-bg:#ecfdf5;
+  --fam-ger-bd:#bbf7d0;
+  --fam-fra:#9f1239;
+  --fam-fra-bg:#fff1f2;
+  --fam-fra-bd:#fecdd3;
+  --fam-pie:#9a3412;
+  --fam-pie-bg:#fff7ed;
+  --fam-pie-bd:#fed7aa;
   --mono-bg:#f6f8fc;
   --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 6px 18px rgba(37,99,235,.06);
   --shadow-md:0 10px 28px rgba(15,23,42,.10);
@@ -50,6 +65,21 @@
   --teal-soft:rgba(45,212,191,.14);
   --purple:#c084fc;
   --purple-soft:rgba(192,132,252,.15);
+  --fam-grc:#a5b4fc;
+  --fam-grc-bg:rgba(99,102,241,.14);
+  --fam-grc-bd:rgba(129,140,248,.32);
+  --fam-lat:#fcd34d;
+  --fam-lat-bg:rgba(245,158,11,.13);
+  --fam-lat-bd:rgba(251,191,36,.30);
+  --fam-ger:#6ee7b7;
+  --fam-ger-bg:rgba(16,185,129,.13);
+  --fam-ger-bd:rgba(52,211,153,.30);
+  --fam-fra:#fda4af;
+  --fam-fra-bg:rgba(244,63,94,.13);
+  --fam-fra-bd:rgba(251,113,133,.30);
+  --fam-pie:#fdba74;
+  --fam-pie-bg:rgba(234,88,12,.14);
+  --fam-pie-bd:rgba(251,146,60,.32);
   --mono-bg:#0e1520;
   --shadow-sm:0 1px 2px rgba(0,0,0,.32),0 8px 22px rgba(0,0,0,.26);
   --shadow-md:0 12px 32px rgba(0,0,0,.42);
@@ -299,6 +329,16 @@ a{color:inherit;text-decoration:none}
 .ety-tr{
   font-size:12.5px;font-style:italic;color:var(--muted);
 }
+.ety-pill.ety-grc{background:var(--fam-grc-bg);border-color:var(--fam-grc-bd)}
+.ety-pill.ety-grc .ety-lang{color:var(--fam-grc);border-color:var(--fam-grc-bd)}
+.ety-pill.ety-lat{background:var(--fam-lat-bg);border-color:var(--fam-lat-bd)}
+.ety-pill.ety-lat .ety-lang{color:var(--fam-lat);border-color:var(--fam-lat-bd)}
+.ety-pill.ety-ger{background:var(--fam-ger-bg);border-color:var(--fam-ger-bd)}
+.ety-pill.ety-ger .ety-lang{color:var(--fam-ger);border-color:var(--fam-ger-bd)}
+.ety-pill.ety-fra{background:var(--fam-fra-bg);border-color:var(--fam-fra-bd)}
+.ety-pill.ety-fra .ety-lang{color:var(--fam-fra);border-color:var(--fam-fra-bd)}
+.ety-pill.ety-pie{background:var(--fam-pie-bg);border-color:var(--fam-pie-bd)}
+.ety-pill.ety-pie .ety-lang{color:var(--fam-pie);border-color:var(--fam-pie-bd)}
 .morph-eq{color:var(--line-strong);font-weight:500;user-select:none}
 .morph-gloss{font-size:14.5px;color:var(--fg)}
 .role-pill{

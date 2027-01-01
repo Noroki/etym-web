@@ -237,6 +237,18 @@
     if (!code) return '';
     return LANG_LABELS[code] || LANG_LABELS[String(code).toLowerCase()] || String(code);
   }
+  function langFamily(code) {
+    var raw = String(code || '').trim();
+    var c = raw.toLowerCase();
+    if (!c) return '';
+    if (raw === 'NL') return 'ety-lat';
+    if (/^(grc|gk|grc-koi|gkm|el)$/.test(c)) return 'ety-grc';
+    if (/^(la|l|ll|ml|la-lat|la-med|la-new|la-vul|la-cla|la-ecc|itc-pro)$/.test(c)) return 'ety-lat';
+    if (/^(ang|oe|enm|me|en|gem-pro|gmw-pro|non|de|nl|goh|gmh|osx|got|sv|da|no)$/.test(c)) return 'ety-ger';
+    if (/^(fr|f|fro|of|frm|xno|es|it|pt|oc|ca|ro|roa-pro)$/.test(c)) return 'ety-fra';
+    if (/^(ine-pro|pie)$/.test(c)) return 'ety-pie';
+    return '';
+  }
 
   function grcTranslit(s) {
     if (!s) return '';
@@ -327,15 +339,17 @@
   function formatEtymonHtml(lang, form, tr) {
     var f = (form || '').trim();
     var ll = langLabel(lang);
+    var fam = langFamily(lang);
+    var famCls = fam ? (' ' + fam) : '';
     if (!f) {
-      return ll ? '<span class="ety-pill ety-lang-only"><span class="ety-lang">' + h(ll) + '</span></span>' : '';
+      return ll ? '<span class="ety-pill ety-lang-only' + famCls + '"><span class="ety-lang">' + h(ll) + '</span></span>' : '';
     }
     var isGrc = /^(grc|gk|grc-koi)$/i.test(String(lang || '').trim());
     var translit = (tr || '').trim();
     if (!translit && isGrc && /[\u0370-\u03ff\u1f00-\u1fff]/.test(f)) {
       translit = grcTranslit(f);
     }
-    return '<span class="ety-pill">'
+    return '<span class="ety-pill' + famCls + '">'
       + (ll ? '<span class="ety-lang">' + h(ll) + '</span>' : '')
       + '<span class="ety-form">' + h(f) + '</span>'
       + (translit && translit !== f ? '<span class="ety-tr">' + h(translit) + '</span>' : '')
