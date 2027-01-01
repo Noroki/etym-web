@@ -1118,10 +1118,10 @@
     }
 
     var kvRows = [];
-    var histHtml = renderHistChainHtml(w, HIST_CHAINS[w]);
-    if (histHtml) kvRows.push({ label: '詞源鏈', html: histHtml });
     if (entry.l) kvRows.push({ label: '字面義', val: entry.l });
     if (entry.z) kvRows.push({ label: '詞義', html: renderGlossHtml(entry.z) });
+    var histHtml = renderHistChainHtml(w, HIST_CHAINS[w]);
+    if (histHtml) kvRows.push({ label: '詞源鏈', html: histHtml });
     if (entry.n) kvRows.push({ label: '附註', val: entry.n });
     if (kvRows.length) {
       out += '<dl class="kv-list">' + kvRows.map(function (r) {
