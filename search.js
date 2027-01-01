@@ -32,8 +32,9 @@
   }
 
   /* ---------- 資料容器 ---------- */
-  var SPLITS = {};
-  var SPLIT_KEYS = [];
+  var DICT = {};
+  var DICT_KEYS = [];
+  var DICT_SPLIT_COUNT = 0;
   var RELATIONS = {};
   var CHAINS = {};
   var CHAIN_PARENTS = {};
@@ -42,7 +43,6 @@
   var ROOTS = [];
   var ROOT_PIE = {};
   var AFFIX_ETY = {};
-  var WORDS = {};
   var splitReady = false;
   var splitPromise = null;
 
@@ -64,20 +64,23 @@
     if (splitReady) return Promise.resolve();
     if (splitPromise) return splitPromise;
     splitPromise = Promise.all([
-      loadChunk('splits.js', 'ETYM_SPLITS'),
+      loadChunk('dict.js', 'ETYM_DICT'),
       loadChunk('chains.js', 'ETYM_CHAINS').catch(function () { return {}; }),
       loadChunk('relations.js', 'ETYM_RELATIONS').catch(function () { return {}; }),
       loadChunk('roots.js', 'ETYM_ROOTS').catch(function () { return []; }),
-      loadChunk('root-pie.js', 'ETYM_ROOT_PIE').catch(function () { return {}; }),
-      loadChunk('words.js', 'ETYM_WORDS').catch(function () { return {}; })
+      loadChunk('root-pie.js', 'ETYM_ROOT_PIE').catch(function () { return {}; })
     ]).then(function () {
-      SPLITS = window.ETYM_SPLITS || {};
-      SPLIT_KEYS = Object.keys(SPLITS).sort();
+      DICT = window.ETYM_DICT || {};
+      DICT_KEYS = Object.keys(DICT).sort();
+      DICT_SPLIT_COUNT = 0;
+      for (var i = 0; i < DICT_KEYS.length; i++) {
+        var e = DICT[DICT_KEYS[i]];
+        if (e && e.p && e.p.length) DICT_SPLIT_COUNT++;
+      }
       RELATIONS = window.ETYM_RELATIONS || {};
       ROOTS = window.ETYM_ROOTS || [];
       ROOT_PIE = window.ETYM_ROOT_PIE || {};
       AFFIX_ETY = window.ETYM_AFFIX_ETY || {};
-      WORDS = window.ETYM_WORDS || {};
       rebuildChains();
       splitReady = true;
     });
@@ -339,20 +342,12 @@
       + '</span>';
   }
 
-  function formatGloss(gloss) {
-    var g = (gloss || '').trim();
-    if (!g) return '';
-    var m = g.match(/^([A-Za-z0-9][^一-\u9fff]*?)\s+([\u4e00-\u9fff].*)$/);
-    if (m) return m[1].trim() + ' (' + m[2].trim() + ')';
-    return g;
-  }
-
   function lookupMorphemeEtymon(form, role, queryWord) {
     var fl = String(form || '').trim().toLowerCase();
     var fn = normForm(fl);
     if (!fl) return null;
 
-    if (role === '詞根') {
+    if (role === '詞根' || role === '詞基') {
       var best = null, bestScore = 0;
       for (var i = 0; i < ROOTS.length; i++) {
         var r = ROOTS[i];
@@ -435,28 +430,6 @@
     out += '</article>';
     return out;
   }
-  function findWordMeta(w) {
-    var meta = { ipa: '', zh: '' };
-    if (WORDS[w]) {
-      if (WORDS[w].ipa) meta.ipa = WORDS[w].ipa;
-      if (WORDS[w].zh) meta.zh = WORDS[w].zh;
-    }
-    if (!meta.ipa || !meta.zh) {
-      for (var i = 0; i < ROOTS.length; i++) {
-        var ws = ROOTS[i].words || [];
-        for (var j = 0; j < ws.length; j++) {
-          if ((ws[j].w || '').trim().toLowerCase() === w) {
-            if (!meta.ipa && ws[j].ipa) meta.ipa = ws[j].ipa;
-            if (!meta.zh && ws[j].zh) meta.zh = ws[j].zh;
-            break;
-          }
-        }
-        if (meta.ipa && meta.zh) break;
-      }
-    }
-    return meta;
-  }
-
   function renderChainCard(w) {
     var path = [], seen = {}, cur = w;
     while (cur && !seen[cur] && path.length < 16) {
@@ -542,17 +515,21 @@
   }
 
   function findCandidates(q) {
-    var pref = [], sub = [];
-    for (var i = 0; i < SPLIT_KEYS.length; i++) {
-      var k = SPLIT_KEYS[i];
-      if (k.indexOf(q) === 0) {
-        pref.push(k);
-        if (pref.length >= 24) break;
-      } else if (sub.length < 18 && k.indexOf(q) > 0) {
-        sub.push(k);
+    var prefSplit = [], prefOther = [], subSplit = [], subOther = [];
+    for (var i = 0; i < DICT_KEYS.length; i++) {
+      var k = DICT_KEYS[i];
+      var pos = k.indexOf(q);
+      if (pos < 0) continue;
+      var hasSplit = !!(DICT[k] && DICT[k].p && DICT[k].p.length);
+      if (pos === 0) {
+        if (hasSplit) { if (prefSplit.length < 24) prefSplit.push(k); }
+        else { if (prefOther.length < 24) prefOther.push(k); }
+      } else {
+        if (hasSplit) { if (subSplit.length < 18) subSplit.push(k); }
+        else { if (subOther.length < 18) subOther.push(k); }
       }
     }
-    return pref.concat(sub).slice(0, 24);
+    return prefSplit.concat(prefOther, subSplit, subOther).slice(0, 24);
   }
 
   function bindWordButtons(container) {
@@ -596,243 +573,80 @@
     });
   }
 
-  function roleClass(role, morph, gloss) {
-    if (role === '詞根') return 'root';
-    if (role === '前綴') return 'prefix';
-    if (role === '後綴') return 'suffix';
-    if (role === '中綴' || /中綴|連接字母/.test(gloss || '')) return 'infix';
-    if (!role && morph) {
-      if (/^-.*-$/.test(morph)) return 'infix';
-      if (/-$/.test(morph)) return 'prefix';
-      if (/^-/.test(morph)) return 'suffix';
-    }
-    return '';
-  }
+  var KIND_META = {
+    r: { label: '詞根', cls: 'root' },
+    p: { label: '前綴', cls: 'prefix' },
+    s: { label: '後綴', cls: 'suffix' },
+    i: { label: '中綴', cls: 'infix' },
+    w: { label: '詞基', cls: 'root' }
+  };
 
-  function extractPos(s) {
-    var m = String(s || '').trim().match(/^((?:(?:n|v|vt|vi|a|adj|adv|prep|conj|pron|interj)\.\s*)+)/i);
-    return m ? m[1] : '';
-  }
-  function stripPos(s) {
-    return String(s || '').trim().replace(/^(?:(?:n|v|vt|vi|a|adj|adv|prep|conj|pron|interj)\.\s*)+/i, '').trim();
-  }
-  function cleanGlossForMatch(s) {
-    return stripPos(s).replace(/[\u2460-\u2473()（）\s]/g, '');
-  }
-  function glossTokens(s) {
-    return stripPos(s)
-      .replace(/[\u2460-\u2473]/g, '；')
-      .split(/[；;、,，\s]+/)
-      .map(function (t) { return t.trim(); })
-      .filter(Boolean);
-  }
-  function mergeGloss(splitZh, metaZh) {
-    var a = String(splitZh || '').trim();
-    var b = String(metaZh || '').trim();
-    if (!a) return b;
-    if (!b) return a;
-    var posA = extractPos(a), posB = extractPos(b);
-    var cleanA = cleanGlossForMatch(a), cleanB = cleanGlossForMatch(b);
-    var toksA = glossTokens(a), toksB = glossTokens(b);
-
-    if (toksB.length && toksB.every(function (t) {
-      var ct = t.replace(/[()（）\s]/g, '');
-      return !ct || cleanA.indexOf(ct) >= 0;
-    })) {
-      return (!posA && posB) ? (posB + a) : a;
-    }
-    if (toksA.length && toksA.every(function (t) {
-      var ct = t.replace(/[()（）\s]/g, '');
-      return !ct || cleanB.indexOf(ct) >= 0;
-    })) {
-      if (/[\u2460-\u2473]/.test(a)) return (!posA && posB) ? (posB + a) : a;
-      return (posA && !posB) ? (posA + b) : b;
-    }
-
-    var extra = [];
-    var seen = {};
-    toksB.forEach(function (t) {
-      var ct = t.replace(/[()（）\s]/g, '');
-      if (ct && cleanA.indexOf(ct) < 0 && !seen[ct]) {
-        seen[ct] = true;
-        extra.push(t);
-      }
-    });
-    var base = (!posA && posB) ? (posB + a) : a;
-    return extra.length ? (base + '；' + extra.join('；')) : base;
-  }
-
-  function renderSplitBody(w, lines, meta) {
-    var formula = null;
-    var morphemes = [];
-    var kvRows = [];
-    var splitZh = '';
-    var relItems = [];
-    var extraLines = [];
-    var inRel = false;
-    var inCompare = false;
-
-    for (var i = 0; i < lines.length; i++) {
-      var raw = lines[i];
-      var line = raw.trim();
-      if (!line) continue;
-      if (i === 0 && /^etym\s+/i.test(line)) continue;
-
-      if (inCompare) {
-        extraLines.push(raw);
-        continue;
-      }
-      if (/^拆法比對/.test(line)) {
-        inCompare = true;
-        inRel = false;
-        extraLines.push(raw);
-        continue;
-      }
-
-      if (/^詞形關聯/.test(line)) {
-        if (/本機未收錄/.test(line)) {
-          inRel = false;
-        } else {
-          inRel = true;
-        }
-        continue;
-      }
-
-      if (inRel) {
-        var rm = line.match(/^([^\s→]+)\s*→\s*([^\s\[]+?)(?:\s+\[(.+)\])?$/);
-        if (rm) {
-          relItems.push({ from: rm[1], to: rm[2], note: rm[3] || '' });
-          continue;
-        }
-        inRel = false;
-      }
-
-      if (!formula) {
-        var fm = line.match(/^(.+?)\s+〔(.+?)〕$/);
-        if (fm) {
-          var parts = fm[1].split(/\s*•\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
-          if (parts.length) {
-            formula = { parts: parts, source: fm[2].trim() };
-            continue;
-          }
-        }
-      }
-
-      var mm = line.match(/^(\S+)\s+\{([^}]*)\}(?:\s+(\S+))?$/);
-      if (mm) {
-        morphemes.push({
-          morph: mm[1],
-          gloss: mm[2].trim(),
-          role: (mm[3] || '').trim()
-        });
-        continue;
-      }
-
-      var kv = line.match(/^(字面義|音標|詞義)[：:]\s*(.+)$/);
-      if (kv) {
-        if (kv[1] === '音標' && meta.ipa) continue;
-        if (kv[1] === '詞義') {
-          splitZh = splitZh ? mergeGloss(splitZh, kv[2].trim()) : kv[2].trim();
-          continue;
-        }
-        kvRows.push({ label: kv[1], val: kv[2].trim() });
-        continue;
-      }
-
-      extraLines.push(raw);
-    }
-
-    var mergedZh = mergeGloss(splitZh, meta.zh);
-    if (mergedZh) kvRows.push({ label: '詞義', val: mergedZh });
-
-    var roleByMorph = {};
-    morphemes.forEach(function (m) {
-      roleByMorph[m.morph] = roleClass(m.role, m.morph, m.gloss);
-    });
-
+  function renderSplitBody(w, entry) {
+    var parts = entry.p || [];
     var out = '';
-    if (formula) {
-      out += '<div class="morph-bar"><div class="morph-formula">'
-        + formula.parts.map(function (p) {
-          var rc = roleByMorph[p] || roleClass('', p, '');
-          return '<span class="morph-pill' + (rc ? ' morph-' + rc : '') + '">' + h(p) + '</span>';
-        }).join('<span class="morph-plus">+</span>')
-        + '</div><span class="morph-src">' + h(formula.source) + '</span></div>';
-    }
 
-    if (morphemes.length) {
-      out += '<div class="morph-list">' + morphemes.map(function (m) {
-        var rc = roleClass(m.role, m.morph, m.gloss);
-        var roleLabel = m.role || (rc === 'infix' ? '中綴' : '');
-        var ety = lookupMorphemeEtymon(m.morph, roleLabel, w);
-        var etyHtml = ety ? formatEtymonHtml(ety.lang, ety.form, ety.tr) : '';
-        var glossText = formatGloss(m.gloss);
+    if (parts.length) {
+      out += '<div class="morph-bar"><div class="morph-formula">'
+        + parts.map(function (tup) {
+          var form = tup[0] || '';
+          var km = KIND_META[tup[1]] || KIND_META.w;
+          return '<span class="morph-pill morph-' + km.cls + '">' + h(form) + '</span>';
+        }).join('<span class="morph-plus">+</span>')
+        + '</div>'
+        + (entry.s ? '<span class="morph-src">' + h(entry.s) + '</span>' : '')
+        + '</div>';
+
+      out += '<div class="morph-list">' + parts.map(function (tup) {
+        var form = tup[0] || '';
+        var km = KIND_META[tup[1]] || KIND_META.w;
+        var en = tup[2] || '';
+        var zh = tup[3] || '';
+        var lang = tup[4] || '';
+        var ety = lookupMorphemeEtymon(form, km.label, w);
+        var etyHtml = '';
+        if (ety) {
+          etyHtml = formatEtymonHtml(ety.lang || lang, ety.form, ety.tr);
+        } else if (lang) {
+          etyHtml = formatEtymonHtml(lang, '', '');
+        }
+        var glossText = (en && zh) ? (en + ' (' + zh + ')') : (en || zh);
         return '<div class="morph-row">'
-          + '<span class="morph-code">' + h(m.morph) + '</span>'
-          + (roleLabel
-            ? '<span class="role-pill' + (rc ? ' role-' + rc : '') + '">' + h(roleLabel) + '</span>'
-            : '<span class="role-pill role-empty" aria-hidden="true"></span>')
+          + '<span class="morph-code">' + h(form) + '</span>'
+          + '<span class="role-pill role-' + km.cls + '">' + h(km.label) + '</span>'
           + '<div class="morph-detail">'
           + etyHtml
-          + '<span class="morph-eq">=</span>'
-          + '<span class="morph-gloss">' + h(glossText) + '</span>'
+          + (glossText ? '<span class="morph-eq">=</span><span class="morph-gloss">' + h(glossText) + '</span>' : '')
           + '</div>'
           + '</div>';
       }).join('') + '</div>';
     }
 
+    var kvRows = [];
+    if (entry.l) kvRows.push({ label: '字面義', val: entry.l });
+    if (entry.z) kvRows.push({ label: '詞義', val: entry.z });
+    if (entry.n) kvRows.push({ label: '附註', val: entry.n });
     if (kvRows.length) {
       out += '<dl class="kv-list">' + kvRows.map(function (r) {
         return '<div class="kv-row"><dt>' + h(r.label) + '</dt><dd>' + h(r.val) + '</dd></div>';
       }).join('') + '</dl>';
     }
 
-    if (relItems.length) {
-      var relSet = {};
-      (RELATIONS[w] || []).forEach(function (x) { relSet[String(x).toLowerCase()] = true; });
-      var allCovered = relItems.every(function (it) {
-        var f = it.from.toLowerCase(), t = it.to.toLowerCase();
-        return (f === w || relSet[f]) && (t === w || relSet[t]);
-      });
-      if (!allCovered) {
-        out += '<div class="split-rel"><div class="sub-label">詞形關聯</div>'
-          + relItems.map(function (it) {
-            var renderW = function (word) {
-              return word.toLowerCase() === w
-                ? '<span class="split-rel-cur">' + h(word) + '</span>'
-                : '<button type="button" class="chain-link" data-word="' + h(word) + '">' + h(word) + '</button>';
-            };
-            return '<div class="split-rel-row">' + renderW(it.from)
-              + '<span class="chain-sep">→</span>' + renderW(it.to)
-              + (it.note ? '<span class="split-rel-note">' + h(it.note) + '</span>' : '')
-              + '</div>';
-          }).join('') + '</div>';
-      }
+    if (!out) {
+      out = '<div class="split-note">詞典已收錄，暫無詞素拆解。</div>';
     }
-
-    if (extraLines.length) {
-      var cleaned = extraLines.map(function (s) { return s.replace(/^\s{2}/, ''); }).join('\n');
-      if (!out) {
-        out += '<div class="split-note">' + h(cleaned) + '</div>';
-      } else {
-        out += '<pre class="split-pre split-extra">' + h(cleaned) + '</pre>';
-      }
-    }
-
-    return out || '<pre class="split-pre">' + h(lines.join('\n')) + '</pre>';
+    return out;
   }
 
   function buildEtymCards(w) {
-    var lines = SPLITS[w];
+    var entry = DICT[w];
     var cards = [];
-    if (lines) {
-      var meta = findWordMeta(w);
+    if (entry) {
       cards.push(
         '<article class="result">'
         + '<div class="heading"><h2>' + h(w) + '</h2>'
-        + (meta.ipa ? '<span class="ipa">' + h(meta.ipa) + '</span>' : '')
+        + (entry.i ? '<span class="ipa">' + h(entry.i) + '</span>' : '')
         + '</div>'
-        + renderSplitBody(w, lines, meta)
+        + renderSplitBody(w, entry)
         + '</article>'
       );
       var chainHtml = renderChainCard(w);
@@ -857,6 +671,12 @@
     return { exact: false, cands: cands, cards: cards };
   }
 
+  function idleSummaryText() {
+    return '已收錄 ' + DICT_KEYS.length.toLocaleString() + ' 個英文詞（含 '
+      + DICT_SPLIT_COUNT.toLocaleString() + ' 詞拆解）、'
+      + ROOTS.length.toLocaleString() + ' 條詞根；輸入詞語、詞根或 PIE 開始查詢。';
+  }
+
   function runSplit(raw, pushHistory, autoKind) {
     var w = (raw || '').trim().toLowerCase();
     $('query').value = w;
@@ -865,9 +685,7 @@
       $('resultBar').hidden = true;
       $('results').innerHTML = '';
       $('idleStatus').hidden = false;
-      $('idleStatus').textContent = splitReady
-        ? '已收錄 ' + SPLIT_KEYS.length.toLocaleString() + ' 個英文詞拆解、' + ROOTS.length.toLocaleString() + ' 條詞根；輸入詞語、詞根或 PIE 開始查詢。'
-        : '載入拆詞庫中…';
+      $('idleStatus').textContent = splitReady ? idleSummaryText() : '載入詞典資料中…';
       syncUrl('split', '', currentKind);
       return;
     }
@@ -1155,9 +973,9 @@
     } else {
       ensureSplitData().then(function () {
         if (initWord) runSplit(initWord, false, !hasExplicitKind);
-        else $('idleStatus').textContent = '已收錄 ' + SPLIT_KEYS.length.toLocaleString() + ' 個英文詞拆解、' + ROOTS.length.toLocaleString() + ' 條詞根；輸入詞語、詞根或 PIE 開始查詢。';
+        else $('idleStatus').textContent = idleSummaryText();
       }).catch(function (err) {
-        $('idleStatus').textContent = err.message || '載入拆詞庫失敗';
+        $('idleStatus').textContent = err.message || '載入詞典資料失敗';
       });
     }
   }
