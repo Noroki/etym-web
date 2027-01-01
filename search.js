@@ -220,22 +220,28 @@
 
   /* ---------- 語源語言標籤 + 古希臘語轉寫 ---------- */
   var LANG_LABELS = {
-    grc: 'Ancient Gk', GK: 'Ancient Gk', Gk: 'Ancient Gk', gk: 'Ancient Gk',
-    la: 'Latin', L: 'Latin',
-    ang: 'Old Eng', OE: 'Old Eng',
-    fr: 'French', F: 'French',
-    fro: 'Old Fr', OF: 'Old Fr',
-    enm: 'Mid Eng', ME: 'Mid Eng',
-    'gem-pro': 'Proto-Gmc',
-    'ine-pro': 'PIE',
-    de: 'German', it: 'Italian', es: 'Spanish', nl: 'Dutch',
-    'grc-koi': 'Koine Gk',
-    LL: 'Late Latin', ML: 'Med Latin', NL: 'New Latin',
-    en: 'English', xno: 'Anglo-Norman'
+    grc: ['Gk', 'Ancient Greek'], GK: ['Gk', 'Ancient Greek'], Gk: ['Gk', 'Ancient Greek'], gk: ['Gk', 'Ancient Greek'],
+    la: ['Lat', 'Latin'], L: ['Lat', 'Latin'],
+    ang: ['OE', 'Old English'], OE: ['OE', 'Old English'],
+    fr: ['Fr', 'French'], F: ['Fr', 'French'],
+    fro: ['OFr', 'Old French'], OF: ['OFr', 'Old French'],
+    enm: ['ME', 'Middle English'], ME: ['ME', 'Middle English'],
+    'gem-pro': ['PGmc', 'Proto-Germanic'],
+    'ine-pro': ['PIE', 'Proto-Indo-European'],
+    de: ['De', 'German'], it: ['It', 'Italian'], es: ['Es', 'Spanish'], nl: ['Nl', 'Dutch'],
+    'grc-koi': ['Koine', 'Koine Greek'],
+    LL: ['LL', 'Late Latin'], ML: ['ML', 'Medieval Latin'], NL: ['NL', 'New Latin'],
+    en: ['En', 'English'], xno: ['AN', 'Anglo-Norman']
   };
+  function langInfo(code) {
+    if (!code) return null;
+    var hit = LANG_LABELS[code] || LANG_LABELS[String(code).toLowerCase()];
+    if (hit) return { short: hit[0], full: hit[1] };
+    return { short: String(code), full: String(code) };
+  }
   function langLabel(code) {
-    if (!code) return '';
-    return LANG_LABELS[code] || LANG_LABELS[String(code).toLowerCase()] || String(code);
+    var info = langInfo(code);
+    return info ? info.short : '';
   }
   function langFamily(code) {
     var raw = String(code || '').trim();
@@ -338,11 +344,16 @@
 
   function formatEtymonHtml(lang, form, tr) {
     var f = (form || '').trim();
-    var ll = langLabel(lang);
+    var info = langInfo(lang);
+    var ll = info ? info.short : '';
+    var titleAttr = info && info.full !== info.short ? ' title="' + h(info.full) + '"' : '';
+    if (ll && f) {
+      f = f.replace(/^(?:GK|Gk|grc|L|Lat|F|Fr|OE|OF|OFr|ME|NL|ML|LL)\s+/, '');
+    }
     var fam = langFamily(lang);
     var famCls = fam ? (' ' + fam) : '';
     if (!f) {
-      return ll ? '<span class="ety-pill ety-lang-only' + famCls + '"><span class="ety-lang">' + h(ll) + '</span></span>' : '';
+      return ll ? '<span class="ety-pill ety-lang-only' + famCls + '"><span class="ety-lang"' + titleAttr + '>' + h(ll) + '</span></span>' : '';
     }
     var isGrc = /^(grc|gk|grc-koi)$/i.test(String(lang || '').trim());
     var translit = (tr || '').trim();
@@ -350,7 +361,7 @@
       translit = grcTranslit(f);
     }
     return '<span class="ety-pill' + famCls + '">'
-      + (ll ? '<span class="ety-lang">' + h(ll) + '</span>' : '')
+      + (ll ? '<span class="ety-lang"' + titleAttr + '>' + h(ll) + '</span>' : '')
       + '<span class="ety-form">' + h(f) + '</span>'
       + (translit && translit !== f ? '<span class="ety-tr">' + h(translit) + '</span>' : '')
       + '</span>';
@@ -629,7 +640,7 @@
           + '<span class="role-pill role-' + km.cls + '">' + h(km.label) + '</span>'
           + '<div class="morph-detail">'
           + etyHtml
-          + (glossText ? '<span class="morph-eq">=</span><span class="morph-gloss">' + h(glossText) + '</span>' : '')
+          + (glossText ? (etyHtml ? '<span class="morph-eq">·</span>' : '') + '<span class="morph-gloss">' + h(glossText) + '</span>' : '')
           + '</div>'
           + '</div>';
       }).join('') + '</div>';
