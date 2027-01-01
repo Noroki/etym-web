@@ -640,7 +640,7 @@
           + '<span class="role-pill role-' + km.cls + '">' + h(km.label) + '</span>'
           + '<div class="morph-detail">'
           + etyHtml
-          + (glossText ? (etyHtml ? '<span class="morph-eq">·</span>' : '') + '<span class="morph-gloss">' + h(glossText) + '</span>' : '')
+          + (glossText ? '<span class="morph-eq">=</span><span class="morph-gloss">' + h(glossText) + '</span>' : '')
           + '</div>'
           + '</div>';
       }).join('') + '</div>';
