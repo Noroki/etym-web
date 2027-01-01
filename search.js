@@ -616,36 +616,50 @@
   function stripPos(s) {
     return String(s || '').trim().replace(/^(?:(?:n|v|vt|vi|a|adj|adv|prep|conj|pron|interj)\.\s*)+/i, '').trim();
   }
+  function cleanGlossForMatch(s) {
+    return stripPos(s).replace(/[\u2460-\u2473()（）\s]/g, '');
+  }
+  function glossTokens(s) {
+    return stripPos(s)
+      .replace(/[\u2460-\u2473]/g, '；')
+      .split(/[；;、,，\s]+/)
+      .map(function (t) { return t.trim(); })
+      .filter(Boolean);
+  }
   function mergeGloss(splitZh, metaZh) {
     var a = String(splitZh || '').trim();
     var b = String(metaZh || '').trim();
     if (!a) return b;
     if (!b) return a;
     var posA = extractPos(a), posB = extractPos(b);
-    var bodyA = stripPos(a), bodyB = stripPos(b);
-    var na = bodyA.replace(/\s+/g, ''), nb = bodyB.replace(/\s+/g, '');
-    if (na === nb) {
-      if (posA) return a;
-      if (posB) return b;
-      return a.length >= b.length ? a : b;
-    }
-    if (na && nb && na.indexOf(nb) >= 0) {
+    var cleanA = cleanGlossForMatch(a), cleanB = cleanGlossForMatch(b);
+    var toksA = glossTokens(a), toksB = glossTokens(b);
+
+    if (toksB.length && toksB.every(function (t) {
+      var ct = t.replace(/[()（）\s]/g, '');
+      return !ct || cleanA.indexOf(ct) >= 0;
+    })) {
       return (!posA && posB) ? (posB + a) : a;
     }
-    if (na && nb && nb.indexOf(na) >= 0) {
+    if (toksA.length && toksA.every(function (t) {
+      var ct = t.replace(/[()（）\s]/g, '');
+      return !ct || cleanB.indexOf(ct) >= 0;
+    })) {
+      if (/[\u2460-\u2473]/.test(a)) return (!posA && posB) ? (posB + a) : a;
       return (posA && !posB) ? (posA + b) : b;
     }
-    var segs = [], seen = {};
-    var addSegs = function (txt) {
-      txt.split(/[;；]/).forEach(function (part) {
-        var p = part.trim();
-        var k = p.replace(/\s+/g, '');
-        if (p && !seen[k]) { seen[k] = true; segs.push(p); }
-      });
-    };
-    addSegs(bodyA);
-    addSegs(bodyB);
-    return (posA || posB) + segs.join('；');
+
+    var extra = [];
+    var seen = {};
+    toksB.forEach(function (t) {
+      var ct = t.replace(/[()（）\s]/g, '');
+      if (ct && cleanA.indexOf(ct) < 0 && !seen[ct]) {
+        seen[ct] = true;
+        extra.push(t);
+      }
+    });
+    var base = (!posA && posB) ? (posB + a) : a;
+    return extra.length ? (base + '；' + extra.join('；')) : base;
   }
 
   function renderSplitBody(w, lines, meta) {
