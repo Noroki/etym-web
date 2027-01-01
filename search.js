@@ -873,6 +873,35 @@
     return '';
   }
 
+  function renderGlossHtml(z) {
+    if (!z) return '';
+    var re = /(?:^|[；;]\s*)((?:adj|adv|prep|conj|pron|interj|abbr|num|art|aux|part|det|vt|vi|pl|n|v|a)\.)\s*/gi;
+    var matches = [];
+    var m;
+    while ((m = re.exec(z)) !== null) {
+      matches.push({ pos: m[1].toLowerCase(), start: m.index, end: re.lastIndex });
+    }
+    if (!matches.length) return h(z);
+    var rows = [];
+    if (matches[0].start > 0) {
+      var lead = z.slice(0, matches[0].start).replace(/[；;\s]+$/, '').trim();
+      if (lead) rows.push({ pos: '', text: lead });
+    }
+    for (var i = 0; i < matches.length; i++) {
+      var s = matches[i].end;
+      var e = (i + 1 < matches.length) ? matches[i + 1].start : z.length;
+      var txt = z.slice(s, e).replace(/^[；;\s]+|[；;\s]+$/g, '');
+      if (txt) rows.push({ pos: matches[i].pos, text: txt });
+    }
+    if (!rows.length) return h(z);
+    return '<div class="sense-lines">' + rows.map(function (r) {
+      return '<div class="sense-line">'
+        + (r.pos ? '<span class="pos-tag">' + h(r.pos) + '</span>' : '')
+        + '<span class="sense-text">' + h(r.text) + '</span>'
+        + '</div>';
+    }).join('') + '</div>';
+  }
+
   function renderSplitBody(w, entry) {
     var parts = entry.p || [];
     var out = '';
@@ -924,11 +953,11 @@
 
     var kvRows = [];
     if (entry.l) kvRows.push({ label: '字面義', val: entry.l });
-    if (entry.z) kvRows.push({ label: '詞義', val: entry.z });
+    if (entry.z) kvRows.push({ label: '詞義', html: renderGlossHtml(entry.z) });
     if (entry.n) kvRows.push({ label: '附註', val: entry.n });
     if (kvRows.length) {
       out += '<dl class="kv-list">' + kvRows.map(function (r) {
-        return '<div class="kv-row"><dt>' + h(r.label) + '</dt><dd>' + h(r.val) + '</dd></div>';
+        return '<div class="kv-row"><dt>' + h(r.label) + '</dt><dd>' + (r.html ? r.html : h(r.val)) + '</dd></div>';
       }).join('') + '</dl>';
     }
 

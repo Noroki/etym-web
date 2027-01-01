@@ -371,6 +371,15 @@ button.morph-pill.morph-link:hover{
 .kv-row{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:baseline;font-size:14.5px}
 .kv-row dt{color:var(--muted);font-size:13px;font-weight:600}
 .kv-row dd{margin:0;color:var(--fg)}
+.sense-lines{display:grid;gap:5px}
+.sense-line{display:flex;align-items:baseline;gap:8px;line-height:1.55}
+.pos-tag{
+  flex:none;min-width:34px;
+  font-family:var(--mono);font-size:12px;font-weight:600;font-style:italic;
+  color:var(--accent);background:var(--accent-soft);
+  padding:1px 6px;border-radius:5px;text-align:center;
+}
+.sense-text{color:var(--fg);min-width:0}
 
 .split-rel{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .split-rel .sub-label{margin-top:0}
