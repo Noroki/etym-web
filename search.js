@@ -319,15 +319,17 @@
     grc: ['Gk', 'Ancient Greek'], GK: ['Gk', 'Ancient Greek'], Gk: ['Gk', 'Ancient Greek'], gk: ['Gk', 'Ancient Greek'],
     la: ['L', 'Latin'], L: ['L', 'Latin'],
     ang: ['OE', 'Old English'], OE: ['OE', 'Old English'],
-    fr: ['Fr', 'French'], F: ['Fr', 'French'],
-    fro: ['OFr', 'Old French'], OF: ['OFr', 'Old French'],
+    fr: ['F', 'French'], F: ['F', 'French'],
+    fro: ['OF', 'Old French'], OF: ['OF', 'Old French'],
     enm: ['ME', 'Middle English'], ME: ['ME', 'Middle English'],
-    'gem-pro': ['PGmc', 'Proto-Germanic'],
+    'gem-pro': ['PG', 'Proto-Germanic'],
     'ine-pro': ['PIE', 'Proto-Indo-European'],
-    de: ['De', 'German'], it: ['It', 'Italian'], es: ['Es', 'Spanish'], nl: ['Nl', 'Dutch'],
-    'grc-koi': ['Koine', 'Koine Greek'],
-    LL: ['LL', 'Late Latin'], ML: ['ML', 'Medieval Latin'], NL: ['NL', 'New Latin'],
-    en: ['En', 'English'], xno: ['AN', 'Anglo-Norman']
+    de: ['De', 'German'], it: ['I', 'Italian'], es: ['Esp', 'Spanish'], pt: ['Por', 'Portuguese'], nl: ['Nl', 'Dutch'],
+    'grc-koi': ['KGk', 'Koine Greek'],
+    LL: ['LL', 'Late Latin'], 'la-lat': ['LL', 'Late Latin'],
+    ML: ['ML', 'Medieval Latin'], 'la-med': ['ML', 'Medieval Latin'],
+    NL: ['NL', 'New Latin'], 'la-new': ['NL', 'New Latin'],
+    en: ['E', 'English'], xno: ['AN', 'Anglo-Norman']
   };
   function langInfo(code) {
     if (!code) return null;
@@ -442,14 +444,16 @@
     var f = (form || '').trim();
     var info = langInfo(lang);
     var ll = info ? info.short : '';
-    var titleAttr = info && info.full !== info.short ? ' title="' + h(info.full) + '"' : '';
+    var tipAttr = info && info.full !== info.short
+      ? ' data-tip="' + h(info.full) + '" aria-label="' + h(info.full) + '"'
+      : '';
     if (ll && f) {
-      f = f.replace(/^(?:GK|Gk|grc|L|Lat|F|Fr|OE|OF|OFr|ME|NL|ML|LL)\s+/, '');
+      f = f.replace(/^(?:GK|Gk|KGk|grc|L|Lat|F|Fr|OE|OF|OFr|ME|NL|ML|LL|PG|PGmc|E|En|I|It|Esp|Es|Por|Pt|De|Nl|AN|PIE)\s+/, '');
     }
     var fam = langFamily(lang);
     var famCls = fam ? (' ' + fam) : '';
     if (!f) {
-      return ll ? '<span class="ety-pill ety-lang-only' + famCls + '"><span class="ety-lang"' + titleAttr + '>' + h(ll) + '</span></span>' : '';
+      return ll ? '<span class="ety-pill ety-lang-only' + famCls + '"><span class="ety-lang"' + tipAttr + '>' + h(ll) + '</span></span>' : '';
     }
     var isGrc = /^(grc|gk|grc-koi)$/i.test(String(lang || '').trim());
     var translit = (tr || '').trim();
@@ -457,7 +461,7 @@
       translit = grcTranslit(f);
     }
     return '<span class="ety-pill' + famCls + '">'
-      + (ll ? '<span class="ety-lang"' + titleAttr + '>' + h(ll) + '</span>' : '')
+      + (ll ? '<span class="ety-lang"' + tipAttr + '>' + h(ll) + '</span>' : '')
       + '<span class="ety-form">' + h(f) + '</span>'
       + (translit && translit !== f ? '<span class="ety-tr">(' + h(translit) + ')</span>' : '')
       + '</span>';
