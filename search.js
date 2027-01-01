@@ -609,10 +609,50 @@
     return '';
   }
 
+  function extractPos(s) {
+    var m = String(s || '').trim().match(/^((?:(?:n|v|vt|vi|a|adj|adv|prep|conj|pron|interj)\.\s*)+)/i);
+    return m ? m[1] : '';
+  }
+  function stripPos(s) {
+    return String(s || '').trim().replace(/^(?:(?:n|v|vt|vi|a|adj|adv|prep|conj|pron|interj)\.\s*)+/i, '').trim();
+  }
+  function mergeGloss(splitZh, metaZh) {
+    var a = String(splitZh || '').trim();
+    var b = String(metaZh || '').trim();
+    if (!a) return b;
+    if (!b) return a;
+    var posA = extractPos(a), posB = extractPos(b);
+    var bodyA = stripPos(a), bodyB = stripPos(b);
+    var na = bodyA.replace(/\s+/g, ''), nb = bodyB.replace(/\s+/g, '');
+    if (na === nb) {
+      if (posA) return a;
+      if (posB) return b;
+      return a.length >= b.length ? a : b;
+    }
+    if (na && nb && na.indexOf(nb) >= 0) {
+      return (!posA && posB) ? (posB + a) : a;
+    }
+    if (na && nb && nb.indexOf(na) >= 0) {
+      return (posA && !posB) ? (posA + b) : b;
+    }
+    var segs = [], seen = {};
+    var addSegs = function (txt) {
+      txt.split(/[;；]/).forEach(function (part) {
+        var p = part.trim();
+        var k = p.replace(/\s+/g, '');
+        if (p && !seen[k]) { seen[k] = true; segs.push(p); }
+      });
+    };
+    addSegs(bodyA);
+    addSegs(bodyB);
+    return (posA || posB) + segs.join('；');
+  }
+
   function renderSplitBody(w, lines, meta) {
     var formula = null;
     var morphemes = [];
     var kvRows = [];
+    var splitZh = '';
     var relItems = [];
     var extraLines = [];
     var inRel = false;
@@ -677,12 +717,19 @@
       var kv = line.match(/^(字面義|音標|詞義)[：:]\s*(.+)$/);
       if (kv) {
         if (kv[1] === '音標' && meta.ipa) continue;
+        if (kv[1] === '詞義') {
+          splitZh = splitZh ? mergeGloss(splitZh, kv[2].trim()) : kv[2].trim();
+          continue;
+        }
         kvRows.push({ label: kv[1], val: kv[2].trim() });
         continue;
       }
 
       extraLines.push(raw);
     }
+
+    var mergedZh = mergeGloss(splitZh, meta.zh);
+    if (mergedZh) kvRows.push({ label: '詞義', val: mergedZh });
 
     var roleByMorph = {};
     morphemes.forEach(function (m) {
@@ -770,7 +817,6 @@
         '<article class="result">'
         + '<div class="heading"><h2>' + h(w) + '</h2>'
         + (meta.ipa ? '<span class="ipa">' + h(meta.ipa) + '</span>' : '')
-        + (meta.zh ? '<span class="gloss">' + h(meta.zh) + '</span>' : '')
         + '</div>'
         + renderSplitBody(w, lines, meta)
         + '</article>'
