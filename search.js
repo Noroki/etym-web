@@ -594,7 +594,11 @@
     }
 
     var kv = [];
-    if (glossText) kv.push({ label: '釋義', val: glossText });
+    if (aff.en || aff.zh) {
+      var affGloss = renderMorphGlossHtml(aff.en, aff.zh);
+      if (affGloss.block) kv.push({ label: '釋義', html: affGloss.html });
+      else if (glossText) kv.push({ label: '釋義', val: glossText });
+    }
     if (etyPills.length) kv.push({ label: '語源', html: etyPills.join(' ') });
     if (aff.bk) kv.push({ label: '來源', val: aff.bk });
     if (aff.note) kv.push({ label: '備註', val: aff.note });
@@ -908,6 +912,65 @@
     }).join('') + '</div>';
   }
 
+  function cleanTildeSpacing(s) {
+    return String(s || '')
+      .replace(/([～~])\s+([a-zA-Z])/g, '$1$2')
+      .replace(/([a-zA-Z])([～~])/g, '$1 $2')
+      .replace(/[;；]\s*$/, '')
+      .trim();
+  }
+
+  function splitRomanLines(s) {
+    var txt = cleanTildeSpacing(s);
+    if (!txt) return [];
+    if (!/[ⅠⅡⅢⅣ]/.test(txt)) return [{ num: '', text: txt }];
+    var re = /([ⅠⅡⅢⅣ])\s*/g;
+    var matches = [], m;
+    while ((m = re.exec(txt)) !== null) {
+      matches.push({ num: m[1], start: m.index, end: re.lastIndex });
+    }
+    var out = [];
+    if (matches[0].start > 0) {
+      var lead = txt.slice(0, matches[0].start).replace(/[;；\s]+$/, '').trim();
+      if (lead) out.push({ num: '', text: lead });
+    }
+    for (var i = 0; i < matches.length; i++) {
+      var sIdx = matches[i].end;
+      var eIdx = (i + 1 < matches.length) ? matches[i + 1].start : txt.length;
+      var seg = txt.slice(sIdx, eIdx).replace(/^[;；\s]+|[;；\s]+$/g, '').trim();
+      if (seg) out.push({ num: matches[i].num, text: seg });
+    }
+    return out;
+  }
+
+  function renderMorphGlossHtml(en, zh) {
+    var e = cleanTildeSpacing(en);
+    var z = cleanTildeSpacing(zh);
+    if (!e && !z) return { html: '', block: false };
+    var hasRoman = /[ⅠⅡⅢⅣ]/.test(e) || /[ⅠⅡⅢⅣ]/.test(z);
+    var isLong = !!(e && z && (e.length + z.length > 65));
+    if (!hasRoman && !isLong) {
+      var inline = (e && z) ? (e + ' (' + z + ')') : (e || z);
+      return { html: '<span class="morph-gloss">' + h(inline) + '</span>', block: false };
+    }
+    var lines = [];
+    if (e) {
+      splitRomanLines(e).forEach(function (it) {
+        lines.push('<div class="morph-gloss-line">'
+          + (it.num ? '<span class="roman-tag">' + h(it.num) + '</span>' : '')
+          + '<span>' + h(it.text) + '</span></div>');
+      });
+    }
+    if (z) {
+      splitRomanLines(z).forEach(function (it) {
+        lines.push('<div class="morph-gloss-line morph-gloss-zh">'
+          + (it.num ? '<span class="roman-tag">' + h(it.num) + '</span>' : '')
+          + '<span>' + h(it.text) + '</span></div>');
+      });
+    }
+    return { html: '<div class="morph-gloss-block">' + lines.join('') + '</div>', block: true };
+  }
+
   function renderSplitBody(w, entry) {
     var parts = entry.p || [];
     var out = '';
@@ -941,7 +1004,7 @@
         } else if (lang) {
           etyHtml = formatEtymonHtml(lang, '', '');
         }
-        var glossText = (en && zh) ? (en + ' (' + zh + ')') : (en || zh);
+        var gloss = renderMorphGlossHtml(en, zh);
         var jump = morphJumpAttr(form, kc);
         var codeEl = jump
           ? '<button type="button" class="morph-code morph-link"' + jump + '>' + h(form) + '</button>'
@@ -951,7 +1014,7 @@
           + '<span class="role-pill role-' + km.cls + '">' + h(km.label) + '</span>'
           + '<div class="morph-detail">'
           + etyHtml
-          + (glossText ? '<span class="morph-eq">=</span><span class="morph-gloss">' + h(glossText) + '</span>' : '')
+          + (gloss.html ? (gloss.block ? gloss.html : ('<span class="morph-eq">=</span>' + gloss.html)) : '')
           + '</div>'
           + '</div>';
       }).join('') + '</div>';
