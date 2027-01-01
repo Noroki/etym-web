@@ -302,14 +302,29 @@ a{color:inherit;text-decoration:none}
   padding:10px 4px;border-bottom:1px solid var(--line);
 }
 .morph-row:last-child{border-bottom:0;padding-bottom:6px}
-.morph-row .role-pill{justify-self:start;min-width:44px;text-align:center;align-self:center}
+.morph-row .role-pill{justify-self:start;min-width:44px;text-align:center}
 .role-pill.role-empty{background:transparent;padding:0}
 .morph-code{
   font-family:var(--mono);font-size:14.5px;font-weight:700;color:var(--fg);
 }
-.morph-detail{
-  display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;min-width:0;
+button.morph-code.morph-link{
+  border:0;background:transparent;padding:0;text-align:left;justify-self:start;
+  cursor:pointer;transition:color .15s;
 }
+button.morph-code.morph-link:hover{
+  color:var(--accent);text-decoration:underline;text-underline-offset:3px;
+}
+button.morph-pill.morph-link{
+  cursor:pointer;transition:filter .15s,transform .1s,box-shadow .15s;
+}
+button.morph-pill.morph-link:hover{
+  box-shadow:0 0 0 2px var(--accent-soft);transform:translateY(-1px);
+}
+.morph-detail{
+  display:block;line-height:1.65;min-width:0;
+}
+.morph-detail .ety-pill{margin-right:7px;vertical-align:baseline}
+.morph-detail .morph-eq{margin-right:7px}
 .ety-pill{
   display:inline-flex;align-items:baseline;gap:4px;
   padding:2px 8px;border-radius:6px;border:0;
@@ -365,6 +380,48 @@ a{color:inherit;text-decoration:none}
 }
 .split-rel-cur{font-weight:600;color:var(--fg);padding:0 2px}
 .split-rel-note{font-size:12.5px;color:var(--muted);margin-left:4px}
+
+/* Derivation mini-tree */
+.dtree{overflow-x:auto;padding:2px 0}
+.dtree-root,.dtree-list{list-style:none;margin:0;padding:0}
+.dtree-list{
+  margin-left:14px;padding-left:16px;
+  position:relative;
+}
+.dtree-item{position:relative;padding:3px 0}
+.dtree-list > .dtree-item::before{
+  content:"";position:absolute;left:-16px;top:0;bottom:0;
+  border-left:1.5px solid var(--line-strong);
+}
+.dtree-list > .dtree-item:last-child::before{height:16px;bottom:auto}
+.dtree-list > .dtree-item::after{
+  content:"";position:absolute;left:-16px;top:15px;width:13px;
+  border-top:1.5px solid var(--line-strong);
+}
+.dtree-cur{
+  display:inline-flex;align-items:center;
+  padding:2px 11px;border-radius:999px;
+  background:var(--accent-soft);color:var(--accent);
+  font-weight:700;font-size:15px;line-height:1.5;
+}
+.dtree-btn{
+  display:inline-flex;align-items:center;
+  border:1px solid var(--line);border-radius:999px;
+  background:var(--card);color:var(--fg);
+  padding:2px 11px;font-size:14px;font-weight:500;line-height:1.5;
+  transition:border-color .15s,background .15s,color .15s;
+}
+.dtree-btn:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.dtree-btn.dtree-anc{font-weight:600;color:var(--accent);border-color:var(--line-strong)}
+.dtree-subcnt{
+  margin-left:5px;font-size:11.5px;color:var(--muted);font-weight:600;
+}
+.dtree-toggle{
+  border:0;background:transparent;color:var(--muted);
+  font-size:12.5px;font-weight:600;padding:2px 6px;border-radius:6px;
+  transition:color .15s,background .15s;
+}
+.dtree-toggle:hover{color:var(--accent);background:var(--accent-soft)}
 
 /* Chain & related chips */
 .chain{font-size:17px;font-weight:500;line-height:1.8;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
