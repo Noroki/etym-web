@@ -997,12 +997,17 @@
         var en = tup[2] || '';
         var zh = (tup[3] || '').replace(/連接字母[（(]中綴[）)]/g, '（連接字母）').replace(/[（(]中綴[）)]/g, '').trim();
         var lang = tup[4] || '';
-        var ety = lookupMorphemeEtymon(form, km.label, w);
+        var partEty = tup[5] || '';
         var etyHtml = '';
-        if (ety) {
-          etyHtml = formatEtymonHtml(ety.lang || lang, ety.form, ety.tr);
-        } else if (lang) {
-          etyHtml = formatEtymonHtml(lang, '', '');
+        if (partEty) {
+          etyHtml = formatEtymonHtml(lang, partEty, '');
+        } else {
+          var ety = lookupMorphemeEtymon(form, km.label, w);
+          if (ety) {
+            etyHtml = formatEtymonHtml(ety.lang || lang, ety.form, ety.tr);
+          } else if (lang) {
+            etyHtml = formatEtymonHtml(lang, '', '');
+          }
         }
         var gloss = renderMorphGlossHtml(en, zh);
         var jump = morphJumpAttr(form, kc);
