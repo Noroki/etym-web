@@ -953,16 +953,43 @@
       var inline = (e && z) ? (e + ' (' + z + ')') : (e || z);
       return { html: '<span class="morph-gloss">' + h(inline) + '</span>', block: false };
     }
+    var enLines = e ? splitRomanLines(e) : [];
+    var zhLines = z ? splitRomanLines(z) : [];
+    var zhByNum = {};
+    var zhHasNums = false;
+    zhLines.forEach(function (it) {
+      if (it.num) {
+        zhByNum[it.num] = it.text;
+        zhHasNums = true;
+      }
+    });
+    var enHasNums = enLines.some(function (it) { return !!it.num; });
+
     var lines = [];
-    if (e) {
-      splitRomanLines(e).forEach(function (it) {
+    if (enHasNums && zhHasNums) {
+      var usedNums = {};
+      enLines.forEach(function (it) {
+        var pairedZh = (it.num && zhByNum[it.num]) ? zhByNum[it.num] : '';
+        if (it.num && pairedZh) usedNums[it.num] = true;
+        lines.push('<div class="morph-gloss-line">'
+          + (it.num ? '<span class="roman-tag">' + h(it.num) + '</span>' : '')
+          + '<span>' + h(it.text)
+          + (pairedZh ? ' <span class="morph-gloss-zh">(' + h(pairedZh) + ')</span>' : '')
+          + '</span></div>');
+      });
+      zhLines.forEach(function (it) {
+        if (it.num && usedNums[it.num]) return;
+        lines.push('<div class="morph-gloss-line morph-gloss-zh">'
+          + (it.num ? '<span class="roman-tag">' + h(it.num) + '</span>' : '')
+          + '<span>' + h(it.text) + '</span></div>');
+      });
+    } else {
+      enLines.forEach(function (it) {
         lines.push('<div class="morph-gloss-line">'
           + (it.num ? '<span class="roman-tag">' + h(it.num) + '</span>' : '')
           + '<span>' + h(it.text) + '</span></div>');
       });
-    }
-    if (z) {
-      splitRomanLines(z).forEach(function (it) {
+      zhLines.forEach(function (it) {
         lines.push('<div class="morph-gloss-line morph-gloss-zh">'
           + (it.num ? '<span class="roman-tag">' + h(it.num) + '</span>' : '')
           + '<span>' + h(it.text) + '</span></div>');
