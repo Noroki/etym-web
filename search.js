@@ -75,34 +75,82 @@
   var PIE_NORM = {};
   var pieLibReady = false;
   var pieLibPromise = null;
+  var pieLibIsLite = false;
+  var PIE_DESCS = null;
+  var pieDescsReady = false;
+  var pieDescsPromise = null;
+
+  function indexPieRows(rows) {
+    PIE_LIB = rows || [];
+    PIE_EXACT = {};
+    PIE_NORM = {};
+    for (var i = 0; i < PIE_LIB.length; i++) {
+      var row = PIE_LIB[i];
+      if (row && row._idx == null) row._idx = i;
+      var lbl = String(row && row.label || '').trim();
+      if (!lbl) continue;
+      var ll = lbl.toLowerCase();
+      if (!PIE_EXACT[ll]) PIE_EXACT[ll] = row;
+      var ln = normPie(ll);
+      if (ln && !PIE_NORM[ln]) PIE_NORM[ln] = row;
+    }
+    pieLibReady = true;
+    return PIE_LIB;
+  }
 
   function ensurePieLib() {
     if (pieLibReady) return Promise.resolve(PIE_LIB);
     if (pieLibPromise) return pieLibPromise;
-    pieLibPromise = loadChunk('library-pie.js', 'ETYM_LIBRARY_PIE')
-      .then(function () {
-        var raw = window.ETYM_LIBRARY_PIE || {};
-        PIE_LIB = raw.rows || [];
-        PIE_EXACT = {};
-        PIE_NORM = {};
-        for (var i = 0; i < PIE_LIB.length; i++) {
-          var row = PIE_LIB[i];
-          var lbl = String(row && row.label || '').trim();
-          if (!lbl) continue;
-          var ll = lbl.toLowerCase();
-          if (!PIE_EXACT[ll]) PIE_EXACT[ll] = row;
-          var ln = normPie(ll);
-          if (ln && !PIE_NORM[ln]) PIE_NORM[ln] = row;
-        }
-        pieLibReady = true;
-        return PIE_LIB;
-      })
+    var hasLite = !!MANIFEST['library-pie-lite.js'];
+    var loadPromise = hasLite
+      ? loadChunk('library-pie-lite.js', 'ETYM_LIBRARY_PIE_LITE').then(function () {
+          pieLibIsLite = true;
+          return (window.ETYM_LIBRARY_PIE_LITE || {}).rows || [];
+        }).catch(function () {
+          return loadChunk('library-pie.js', 'ETYM_LIBRARY_PIE').then(function () {
+            pieLibIsLite = false;
+            return (window.ETYM_LIBRARY_PIE || {}).rows || [];
+          });
+        })
+      : loadChunk('library-pie.js', 'ETYM_LIBRARY_PIE').then(function () {
+          pieLibIsLite = false;
+          return (window.ETYM_LIBRARY_PIE || {}).rows || [];
+        });
+    pieLibPromise = loadPromise
+      .then(indexPieRows)
       .catch(function () {
         PIE_LIB = [];
+        pieLibIsLite = false;
         pieLibReady = true;
         return PIE_LIB;
       });
     return pieLibPromise;
+  }
+
+  function ensurePieDescs() {
+    if (!pieLibIsLite) return Promise.resolve(null);
+    if (pieDescsReady) return Promise.resolve(PIE_DESCS);
+    if (pieDescsPromise) return pieDescsPromise;
+    pieDescsPromise = loadChunk('library-pie-descs.js', 'ETYM_LIBRARY_PIE_DESCS')
+      .then(function () {
+        PIE_DESCS = window.ETYM_LIBRARY_PIE_DESCS || {};
+        pieDescsReady = true;
+        return PIE_DESCS;
+      })
+      .catch(function () {
+        PIE_DESCS = {};
+        pieDescsReady = true;
+        return PIE_DESCS;
+      });
+    return pieDescsPromise;
+  }
+
+  function schedulePiePreload() {
+    if (pieLibReady || pieLibPromise) return;
+    if (navigator.connection && navigator.connection.saveData) return;
+    var run = function () { ensurePieLib().catch(function () {}); };
+    if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 2500 });
+    else setTimeout(run, 1200);
   }
 
   function findPieRow(q) {
@@ -180,6 +228,7 @@
       AFFIX_ETY = window.ETYM_AFFIX_ETY || {};
       rebuildChains();
       splitReady = true;
+      schedulePiePreload();
     });
     return splitPromise;
   }
@@ -617,11 +666,18 @@
     var d = (pieRow && pieRow.data) || {};
     var head = (pieRow && pieRow.label) || d.form || q;
     var etys = d.etymologies || [];
+    var revid = (pieRow && pieRow.revid) || d.revid || 0;
     var glosses = [];
     var seenGloss = {};
     if (pieRow && pieRow.note) {
       String(pieRow.note).split(/[;；]+/).forEach(function (g) {
         g = g.trim();
+        if (g && !seenGloss[g]) { seenGloss[g] = true; glosses.push(g); }
+      });
+    }
+    if (!glosses.length && pieRow && pieRow.glosses && pieRow.glosses.length) {
+      pieRow.glosses.forEach(function (g) {
+        g = String(g || '').trim();
         if (g && !seenGloss[g]) { seenGloss[g] = true; glosses.push(g); }
       });
     }
@@ -646,13 +702,20 @@
     if (glosses.length) kv.push({ label: '釋義', val: glosses.join('；') });
 
     var variants = [];
-    var seenVar = {};
-    etys.forEach(function (et) {
-      (et.variants || []).forEach(function (v) {
-        v = String(v || '').trim();
-        if (v && !seenVar[v]) { seenVar[v] = true; variants.push(v); }
+    var totalVariants = 0;
+    if (pieRow && pieRow.variants && pieRow.variants.length) {
+      variants = pieRow.variants;
+      totalVariants = pieRow.vCount || variants.length;
+    } else {
+      var seenVar = {};
+      etys.forEach(function (et) {
+        (et.variants || []).forEach(function (v) {
+          v = String(v || '').trim();
+          if (v && !seenVar[v]) { seenVar[v] = true; variants.push(v); }
+        });
       });
-    });
+      totalVariants = variants.length;
+    }
     if (variants.length) {
       var vShown = variants.slice(0, 12);
       var vHtml = '<div class="word-chips">' + vShown.map(function (v) {
@@ -661,13 +724,13 @@
           ? '<button type="button" class="chip pie pie-link" data-jump-pie="' + h(v) + '">' + h(v) + '</button>'
           : '<span class="chip pie-var">' + h(v) + '</span>';
       }).join('')
-        + (variants.length > vShown.length ? '<span class="meta-note">…共 ' + variants.length + ' 形</span>' : '')
+        + (totalVariants > vShown.length ? '<span class="meta-note">…共 ' + totalVariants + ' 形</span>' : '')
         + '</div>';
       kv.push({ label: '構擬形', html: vHtml });
     }
 
-    if (d.revid) {
-      kv.push({ label: '來源', val: 'Wiktionary (rev. ' + d.revid + ')' });
+    if (revid) {
+      kv.push({ label: '來源', val: 'Wiktionary (rev. ' + revid + ')' });
     } else if (!pieLibReady) {
       kv.push({ label: '來源', val: '載入 PIE 資料庫中…' });
     }
@@ -713,29 +776,49 @@
     }
 
     var descs = [];
-    var seenDesc = {};
-    etys.forEach(function (et) {
-      (et.descendants || []).forEach(function (ds) {
-        var lang = String(ds.lang || '').trim();
-        var forms = (ds.forms || []).filter(Boolean);
-        if (!lang || !forms.length) return;
-        var form = String(forms[0]).trim();
-        var dk = lang + ':' + form;
-        if (seenDesc[dk]) return;
-        seenDesc[dk] = true;
-        descs.push({ lang: lang, form: form, tr: ds.tr || '', gloss: ds.gloss || '' });
+    var totalDescs = 0;
+    var descsLoading = false;
+    if (pieLibIsLite && pieRow) {
+      totalDescs = pieRow.dCount || 0;
+      if (totalDescs > 0) {
+        if (pieDescsReady) {
+          var rawDescs = (PIE_DESCS && PIE_DESCS[String(pieRow._idx)]) || [];
+          descs = rawDescs.map(function (it) {
+            return { lang: it[0] || '', form: it[1] || '', tr: it[2] || '', gloss: it[3] || '' };
+          });
+        } else {
+          descsLoading = true;
+        }
+      }
+    } else {
+      var seenDesc = {};
+      etys.forEach(function (et) {
+        (et.descendants || []).forEach(function (ds) {
+          var lang = String(ds.lang || '').trim();
+          var forms = (ds.forms || []).filter(Boolean);
+          if (!lang || !forms.length) return;
+          var form = String(forms[0]).trim();
+          var dk = lang + ':' + form;
+          if (seenDesc[dk]) return;
+          seenDesc[dk] = true;
+          descs.push({ lang: lang, form: form, tr: ds.tr || '', gloss: ds.gloss || '' });
+        });
       });
-    });
-    if (descs.length) {
+      totalDescs = descs.length;
+    }
+    if (descsLoading) {
+      out += '<div class="root-card-words"><div class="sub-label">後裔詞（Wiktionary，共 ' + totalDescs + ' 條）</div>'
+        + '<p class="meta-note">載入後裔詞中…</p></div>';
+    } else if (descs.length) {
       var dShown = descs.slice(0, 16);
-      out += '<div class="root-card-words"><div class="sub-label">後裔詞（Wiktionary，共 ' + descs.length + ' 條）</div>'
+      out += '<div class="root-card-words"><div class="sub-label">後裔詞（Wiktionary，共 ' + totalDescs + ' 條）</div>'
         + '<div class="pie-desc-list">' + dShown.map(function (ds) {
           return '<span class="pie-desc-item">'
             + formatEtymonHtml(ds.lang, ds.form, ds.tr)
             + (ds.gloss ? ' <span class="pie-child-gloss">' + h(ds.gloss) + '</span>' : '')
             + '</span>';
         }).join('')
-        + (descs.length > dShown.length ? '<span class="meta-note">…共 ' + descs.length + ' 條</span>' : '')
+        + (totalDescs > dShown.length ? '<span class="meta-note">…共 ' + totalDescs + ' 條</span>' : '')
         + '</div></div>';
     }
 
@@ -1476,6 +1559,11 @@
     var rootMatches = searchRoots(w);
     var affixMatches = searchAffixes(w);
     var pieRow = isPieQuery ? findPieRow(w) : null;
+    if (isPieQuery && pieLibReady && pieLibIsLite && pieRow && pieRow.dCount && !pieDescsReady) {
+      ensurePieDescs().then(function () {
+        if (currentWord === w) runSplit(w, false, autoKind, false);
+      });
+    }
 
     if (autoKind && currentKind === 'etym' && !etymRes.exact) {
       var looksAffixLike = (/^-|-$/.test(w)) && affixMatches.length > 0;
