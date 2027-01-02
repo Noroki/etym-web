@@ -826,8 +826,117 @@
     return out;
   }
 
+  function rootSourceBadge(root) {
+    var part = String(root.part || '');
+    var rsrc = String(root.rsrc || '');
+    if (part === 'wikt' || rsrc.indexOf('Wiktionary') === 0) {
+      return '<span class="src-pill src-wikt" title="來源：Wiktionary 詞源">Wiktionary</span>';
+    }
+    if (rsrc.indexOf('站擴充') === 0) {
+      return '<span class="src-pill src-ext" title="來源：網站擴充">站擴充</span>';
+    }
+    return '<span class="src-pill src-book" title="來源：書本《英語詞根》">書本</span>';
+  }
+
+  function findRootByKey(key) {
+    if (!key) return null;
+    for (var i = 0; i < ROOTS.length; i++) {
+      if ((ROOTS[i].part + ':' + ROOTS[i].no) === key) return ROOTS[i];
+    }
+    return null;
+  }
+
+  function findWordsForVariant(variant, root) {
+    var v = String(variant || '').trim().toLowerCase().replace(/[()\-]/g, '');
+    var found = [];
+    var seen = {};
+    if (v && DICT) {
+      Object.keys(DICT).forEach(function (w) {
+        var entry = DICT[w];
+        var parts = entry && entry.p;
+        if (!Array.isArray(parts)) return;
+        for (var i = 0; i < parts.length; i++) {
+          var tok = parts[i];
+          if (!Array.isArray(tok)) continue;
+          var tk = String(tok[0] || '').trim().toLowerCase().replace(/[()\-]/g, '');
+          var kind = tok[1];
+          if ((kind === 'r' || kind === 'w') && tk === v) {
+            if (!seen[w]) { seen[w] = true; found.push(w); }
+            break;
+          }
+        }
+      });
+    }
+    // Also include explicit example words from the root card if single-variant
+    var rforms = rForms(root);
+    if (rforms.length <= 1 || !found.length) {
+      (root.words || []).forEach(function (it) {
+        var w = String(it.w || '').trim();
+        if (w && !seen[w]) { seen[w] = true; found.push(w); }
+      });
+    }
+    return found.sort();
+  }
+
+  function renderRootVariantCard(variant, root) {
+    var rk = root.part + ':' + root.no;
+    var forms = rForms(root);
+    var siblings = forms.filter(function (f) { return f.toLowerCase() !== String(variant).toLowerCase(); });
+    var rp = ROOT_PIE[rk] || {};
+    var pieHtml = (rp.p || []).map(function (it) {
+      return '<button type="button" class="chip ' + (it.c ? 'pie' : 'pie-u') + ' pie-link" data-jump-pie="' + h(it.f) + '" title="查看此 PIE 旗下詞根與詞綴">'
+        + h(it.f) + (it.c ? '' : ' ?') + '</button>';
+    }).join('');
+    var rootEn = (rp && rp.e) || root.en || '';
+    var glossText = [rootEn, root.zh].filter(Boolean).join(' · ');
+    var el = rp.el || root.elang || root.lang || '';
+    var et = rp.et || root.etymon || '';
+    var etymHtml = formatEtymonHtml(el, et, '');
+    var kv = [];
+    kv.push({
+      label: '所屬詞根',
+      html: '<button type="button" class="chip" data-root-card="' + h(rk) + '">' + h(forms.join(', ')) + '</button>'
+    });
+    if (glossText) kv.push({ label: '釋義', val: glossText });
+    if (etymHtml) kv.push({ label: '語源', html: etymHtml });
+    if (root.rsrc) kv.push({ label: '來源', val: root.rsrc });
+    if (siblings.length) {
+      kv.push({
+        label: '同組變體',
+        html: siblings.map(function (s) {
+          return '<button type="button" class="chip" data-root-variant="' + h(s) + '" data-root-key="' + h(rk) + '">' + h(s) + '</button>';
+        }).join(' ')
+      });
+    }
+    if (root.note) kv.push({ label: '備註', val: root.note });
+
+    var matched = findWordsForVariant(variant, root);
+    var out = '<article class="result">'
+      + '<div class="root-card-head"><h2>' + h(variant) + '</h2>'
+      + '<span class="role-pill role-root">詞根變體</span>'
+      + rootSourceBadge(root)
+      + pieHtml
+      + '</div>';
+    if (kv.length) {
+      out += '<dl class="kv-list">' + kv.map(function (row) {
+        return '<div class="kv-row"><dt>' + h(row.label) + '</dt><dd>' + (row.html ? row.html : h(row.val)) + '</dd></div>';
+      }).join('') + '</dl>';
+    }
+    if (matched.length) {
+      out += '<div class="root-card-words"><div class="sub-label">含「' + h(variant) + '」例詞（' + matched.length + '）</div>'
+        + '<div class="word-chips">' + matched.slice(0, 48).map(function (word) {
+          return '<button type="button" class="chip" data-word="' + h(word) + '" data-jump-etym="1">' + h(word) + '</button>';
+        }).join('')
+        + (matched.length > 48 ? '<span class="meta-note">…共 ' + matched.length + ' 詞</span>' : '')
+        + '</div></div>';
+    }
+    out += '</article>';
+    return out;
+  }
+
   function renderRootCard(root) {
-    var rp = ROOT_PIE[root.part + ':' + root.no] || {};
+    var rk = root.part + ':' + root.no;
+    var rp = ROOT_PIE[rk] || {};
     var pieHtml = (rp.p || []).map(function (it) {
       return '<button type="button" class="chip ' + (it.c ? 'pie' : 'pie-u') + ' pie-link" data-jump-pie="' + h(it.f) + '" title="查看此 PIE 旗下詞根與詞綴">'
         + h(it.f) + (it.c ? '' : ' ?') + '</button>';
@@ -847,9 +956,17 @@
     var uniq = [];
     words.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
 
+    var forms = rForms(root);
+    var headInner = forms.length > 1
+      ? forms.map(function (f) {
+          return '<button type="button" class="variant-link" data-root-variant="' + h(f) + '" data-root-key="' + h(rk) + '" title="點擊查看變體「' + h(f) + '」詳細卡">' + h(f) + '</button>';
+        }).join('<span class="variant-sep">, </span>')
+      : h(forms.join(', '));
+
     var out = '<article class="result">'
-      + '<div class="root-card-head"><h2>' + h(rForms(root).join(', ')) + '</h2>'
+      + '<div class="root-card-head"><h2>' + headInner + '</h2>'
       + '<span class="role-pill role-root">詞根</span>'
+      + rootSourceBadge(root)
       + pieHtml
       + '</div>';
     if (kv.length) {
@@ -1180,6 +1297,25 @@
     Array.prototype.forEach.call(container.querySelectorAll('[data-jump-pie]'), function (btn) {
       btn.onclick = function () {
         runSplit(btn.dataset.jumpPie, true, false, true, 'all');
+      };
+    });
+    Array.prototype.forEach.call(container.querySelectorAll('[data-root-variant]'), function (btn) {
+      btn.onclick = function () {
+        var r = findRootByKey(btn.dataset.rootKey);
+        if (!r) return;
+        var v = btn.dataset.rootVariant;
+        $('status').textContent = '詞根變體「' + v + '」（' + rForms(r).join(', ') + '）';
+        $('results').innerHTML = renderRootVariantCard(v, r);
+        bindWordButtons($('results'));
+      };
+    });
+    Array.prototype.forEach.call(container.querySelectorAll('[data-root-card]'), function (btn) {
+      btn.onclick = function () {
+        var r = findRootByKey(btn.dataset.rootCard);
+        if (!r) return;
+        $('status').textContent = '詞根「' + rForms(r).join(', ') + '」';
+        $('results').innerHTML = renderRootCard(r);
+        bindWordButtons($('results'));
       };
     });
     Array.prototype.forEach.call(container.querySelectorAll('.dtree-toggle'), function (btn) {
