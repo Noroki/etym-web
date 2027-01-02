@@ -650,10 +650,21 @@
       var tries = [fl];
       var stripped = fl.replace(/[()]/g, '');
       if (stripped !== fl) tries.push(stripped);
-      if (role === '前綴' && !/-$/.test(fl)) tries.push(fl + '-');
-      if (role === '後綴' && !/^-/.test(fl)) tries.push('-' + fl);
       var bare = fl.replace(/^-+|-+$/g, '');
-      if (bare) tries.push(bare, '-' + bare, bare + '-');
+      var isPref = role === '前綴' || (/-$/.test(fl) && !/^-/.test(fl));
+      var isSuf = role === '後綴' || (/^-/.test(fl) && !/-$/.test(fl));
+      var isInf = role === '中綴' || (/^-.*-$/.test(fl));
+      if (bare) {
+        if (isPref && !isSuf) {
+          tries.push(bare + '-', bare);
+        } else if (isSuf && !isPref) {
+          tries.push('-' + bare, bare);
+        } else if (isInf) {
+          tries.push('-' + bare + '-', bare);
+        } else {
+          tries.push(bare, '-' + bare, bare + '-');
+        }
+      }
       for (var k = 0; k < tries.length; k++) {
         var hit = AFFIX_ETY[tries[k]];
         if (hit && hit[1]) return { lang: hit[0] || '', form: hit[1], tr: hit[2] || '' };
@@ -1574,13 +1585,8 @@
         var etyHtml = '';
         if (partEty) {
           etyHtml = formatEtymonHtml(lang, partEty, '');
-        } else {
-          var ety = lookupMorphemeEtymon(form, km.label, w);
-          if (ety) {
-            etyHtml = formatEtymonHtml(ety.lang || lang, ety.form, ety.tr);
-          } else if (lang) {
-            etyHtml = formatEtymonHtml(lang, '', '');
-          }
+        } else if (lang) {
+          etyHtml = formatEtymonHtml(lang, '', '');
         }
         var gloss = renderMorphGlossHtml(en, zh);
         var jump = morphJumpAttr(form, kc);
