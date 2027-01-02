@@ -21,7 +21,7 @@
     <nav class="tabs" role="tablist" aria-label="功能切換">
       <button id="tabSplit" class="tab on" type="button" role="tab" aria-selected="true" aria-controls="viewSplit">拆詞</button>
       <button id="tabTrans" class="tab" type="button" role="tab" aria-selected="false" aria-controls="viewTrans">轉寫</button>
-      <button id="tabGuide" class="tab" type="button" role="tab" aria-selected="false" aria-controls="viewGuide">李氏框架</button>
+      <button id="tabGuide" class="tab" type="button" role="tab" aria-selected="false" aria-controls="viewGuide">理論框架</button>
     </nav>
     <button id="btnTheme" class="theme-btn" type="button" title="切換深／淺色" aria-label="切換深／淺色">☾</button>
   </div>
@@ -87,68 +87,78 @@
 
   <section id="viewGuide" role="tabpanel" aria-labelledby="tabGuide" hidden>
     <div class="hero">
-      <h1>李氏構詞框架概要</h1>
-      <p>整理李平武《英語詞根與單詞的說文解字》《英語詞綴與英語派生詞》嘅構詞觀點、詞根變體規律同詞綴劃分原則，方便對照本站拆詞結果。點擊任何例詞或詞根可直接跳轉查詢。</p>
+      <h1>理論框架</h1>
+      <p>提煉李平武《英語詞根與單詞的說文解字》《英語詞綴與英語派生詞》嘅核心構詞觀點與大原則。點擊例詞或詞根可直接跳轉查詢。</p>
     </div>
 
     <div class="guide-grid">
       <article class="guide-card">
-        <h2>一、核心定位：詞源為本，教學識別優先</h2>
-        <p>李氏體系面向英語學習者，目標係從<strong>英文拼寫表面</strong>建立規律嘅構詞認知，而唔係純粹追到原始印歐語（PIE）單輔音根：</p>
+        <h2>一、語素說文觀：英語構詞嘅核心思想</h2>
+        <p>李氏借鑑漢字「說文解字」嘅思路，認為大量英語詞彙（特別係拉丁、希臘語源書面詞）並非零散字母堆砌，而係由有限語素按規律組合而成：</p>
         <ul class="guide-list">
-          <li><strong>止步於拉丁／希臘語詞幹</strong>：同源自 PIE <button type="button" class="chip guide-q" data-guide-q="*ḱerd-" data-guide-kind="root">*ḱerd-</button>（心）嘅拉丁詞根 <button type="button" class="chip guide-q" data-guide-q="cord" data-guide-kind="root">cord</button>（<em>cor, cordis</em>）同希臘詞根 <button type="button" class="chip guide-q" data-guide-q="cardi" data-guide-kind="root">cardi</button>（<em>kardía</em>）喺書中分開立條，因為兩者喺現代英語入面拼寫同派生詞族完全獨立。</li>
-          <li><strong>詞根與結合形並存</strong>：希臘構詞成分（例如 <code>cardi- / cardio-</code>、<code>chromo- / chromato-</code>、<code>dermat(o)-</code>）會按構詞位置兼見於詞根表同詞綴簡介。</li>
-          <li><strong>雙層收錄</strong>：詞根分詳講／略講，詞綴分詳解／簡介；日常高頻構詞以書本原拆為主軸，再用 Wiktionary 同 PIE 補全歷史深度。</li>
+          <li><strong>三類語素各司其職</strong>：<strong>詞根</strong>承載核心語義；<strong>前綴</strong>修飾方向、位置、程度與否定，一般唔改變詞性；<strong>後綴</strong>決定詞性為主，兼帶附加意義。</li>
+          <li><strong>立足古典語詞幹，按現代構詞族分立</strong>：拉丁語、希臘語同日耳曼語各自為體。即使更遠古可上溯同一原始印歐語（PIE）詞根，例如 <button type="button" class="chip guide-q" data-guide-q="*ḱerd-" data-guide-kind="root">*ḱerd-</button>（心）分化出拉丁 <button type="button" class="chip guide-q" data-guide-q="cord" data-guide-kind="root">cord</button> 與希臘 <button type="button" class="chip guide-q" data-guide-q="cardi" data-guide-kind="root">cardi</button>，書中仍依拼寫與構詞系統分別立條。</li>
+          <li><strong>詞源為據、教學識別優先</strong>：拆詞重視英文詞面嘅規律聯繫，令人能夠「見形知義、以簡馭繁」，而唔係追求脫離英語字面嘅純歷史音系還原。</li>
         </ul>
       </article>
 
       <article class="guide-card">
-        <h2>二、詞根變體（Allomorphs）係點決定？</h2>
-        <p>同一個詞根出現多種拼寫（例如 <code>chrom / chromat</code>、<code>scand / scans / scend / scens</code>），主要繼承自古典語嘅<strong>屈折詞幹變化</strong>同借入英文時嘅音變：</p>
+        <h2>二、詞根形變五大原則（同源異形）</h2>
+        <p>同一個詞根喺唔同單詞入面呈現多種變體（例如 <code>cap / capt / cept / ceive / cip</code>、<code>chrom / chromat</code>），並非無章可循，而係源於古典語法與歷史音變嘅五大規律：</p>
         <div class="tr-table-wrap guide-table-wrap">
           <table class="tr-table guide-table">
             <thead>
               <tr>
-                <th>變體來源</th>
-                <th>古典語規律</th>
-                <th>詞根變體與實例</th>
+                <th>形變原則</th>
+                <th>語言學機制</th>
+                <th>代表變體與例詞</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>希臘語第三變格 <code>-ma</code></strong></td>
-                <td>主格 <code>-ma</code> 去尾；屬格詞幹增 <code>-t-</code>（<code>-matos</code>），加後綴時用屬格詞幹</td>
+                <td><strong>① 古典語屈折詞幹交替</strong></td>
+                <td>拉丁動詞分現在幹／分詞幹；拉丁與希臘第三變格名詞分主格幹／屬格幹（如希臘 <code>-ma / -matos</code> 增 <code>-t-</code>；第一變格 <code>-ia</code> 則無增音）</td>
                 <td>
-                  <button type="button" class="chip guide-q" data-guide-q="chromat" data-guide-kind="root">chrom / chromat</button>
-                  <button type="button" class="chip guide-q" data-guide-q="achromatic">achromatic</button>
-                  <button type="button" class="chip guide-q" data-guide-q="derm" data-guide-kind="root">derm / dermat</button>
-                </td>
-              </tr>
-              <tr>
-                <td><strong>希臘語第一變格 <code>-ia</code></strong></td>
-                <td>主格與屬格同幹（無 <code>-t-</code> 增音），複合時加連接元音 <code>-o-</code></td>
-                <td>
-                  <button type="button" class="chip guide-q" data-guide-q="cardi" data-guide-kind="root">cardi</button>
-                  <button type="button" class="chip guide-q" data-guide-q="cardiac">cardiac</button>
-                  <button type="button" class="chip guide-q" data-guide-q="cardiology">cardiology</button>
-                </td>
-              </tr>
-              <tr>
-                <td><strong>拉丁語第三變格名詞</strong></td>
-                <td>主格單數形 vs 屬格斜格詞幹並存</td>
-                <td>
+                  <button type="button" class="chip guide-q" data-guide-q="fac" data-guide-kind="root">fac / fact</button>
                   <button type="button" class="chip guide-q" data-guide-q="corpor" data-guide-kind="root">corp / corpor</button>
-                  <button type="button" class="chip guide-q" data-guide-q="gener" data-guide-kind="root">gen / gener</button>
-                  <button type="button" class="chip guide-q" data-guide-q="nomin" data-guide-kind="root">nom / nomin</button>
+                  <button type="button" class="chip guide-q" data-guide-q="chromat" data-guide-kind="root">chrom / chromat</button>
+                  <button type="button" class="chip guide-q" data-guide-q="cardi" data-guide-kind="root">cardi</button>
                 </td>
               </tr>
               <tr>
-                <td><strong>拉丁語動詞雙幹＋音變</strong></td>
-                <td>現在詞幹 vs 完成分詞幹，再疊加前綴元音弱化或古法語音變</td>
+                <td><strong>② 前綴引發元音弱化</strong></td>
+                <td>拉丁詞根前加前綴後重音遷移，詞根元音常由開變閉（<code>a → e / i</code>）</td>
                 <td>
-                  <button type="button" class="chip guide-q" data-guide-q="scand" data-guide-kind="root">scand / scend / scens</button>
-                  <button type="button" class="chip guide-q" data-guide-q="fac" data-guide-kind="root">fac / fact / fect / fic</button>
-                  <button type="button" class="chip guide-q" data-guide-q="cap" data-guide-kind="root">cap / capt / cept / cip</button>
+                  <button type="button" class="chip guide-q" data-guide-q="scand" data-guide-kind="root">scand → scend</button>
+                  <button type="button" class="chip guide-q" data-guide-q="fac" data-guide-kind="root">fac → fect / fic</button>
+                  <button type="button" class="chip guide-q" data-guide-q="cap" data-guide-kind="root">cap → cept / cip</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>③ 輔音交替與同化</strong></td>
+                <td>受後續後綴首音影響（如 <code>d / t → s</code>）或同部位清濁、擦音交替</td>
+                <td>
+                  <button type="button" class="chip guide-q" data-guide-q="ced" data-guide-kind="root">ced / cess</button>
+                  <button type="button" class="chip guide-q" data-guide-q="mit" data-guide-kind="root">mit / miss</button>
+                  <button type="button" class="chip guide-q" data-guide-q="vid" data-guide-kind="root">vid / vis</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>④ 經古法語中轉簡化</strong></td>
+                <td>拉丁詞根經法語進入英語時發生元音複化或輔音軟化、脫落</td>
+                <td>
+                  <button type="button" class="chip guide-q" data-guide-q="receive">receive</button>
+                  <button type="button" class="chip guide-q" data-guide-q="conduit">conduit</button>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>⑤ 相鄰同音省脫</strong></td>
+                <td>前綴尾音遇詞根首音重複或難讀時省去一音，書中以括號標示原形（如 <code>ex- + (s)ist</code>）</td>
+                <td>
+                  <button type="button" class="chip guide-q" data-guide-q="exist">exist</button>
+                  <button type="button" class="chip guide-q" data-guide-q="expire">expire</button>
+                  <button type="button" class="chip guide-q" data-guide-q="expect">expect</button>
+                  <button type="button" class="chip guide-q" data-guide-q="prompt">prompt</button>
                 </td>
               </tr>
             </tbody>
@@ -157,29 +167,30 @@
       </article>
 
       <article class="guide-card">
-        <h2>三、詞綴點劃分？基本詞綴 vs 固化複合後綴</h2>
-        <p>喺詞綴劃分上，李氏採用<strong>能產單位折衷法</strong>——詞綴表主要立<strong>核心基本詞綴</strong>（例如 <button type="button" class="chip guide-q" data-guide-q="-esce" data-guide-kind="affix">-esce</button>、<button type="button" class="chip guide-q" data-guide-q="-ent" data-guide-kind="affix">-ent</button>），但拆解單詞時，遇到已喺拉丁語／英語固化成塊嘅複合後綴會整塊保留：</p>
+        <h2>三、詞綴分工與劃分原則</h2>
         <ul class="guide-list">
-          <li><strong>為何拆 <code>-escent</code> 而唔硬拆 <code>-esc + -ent</code></strong>：詞源上 <code>-escent</code> 確實由拉丁起始綴 <code>-ēsc-</code> ＋ 分詞綴 <code>-ent-</code> 合成，但英文入面好多詞（如 <button type="button" class="chip guide-q" data-guide-q="iridescent">iridescent</button>、<button type="button" class="chip guide-q" data-guide-q="incandescent">incandescent</button>、<button type="button" class="chip guide-q" data-guide-q="effervescent">effervescent</button>）係直接掛 <code>-escent</code> 或整詞借入拉丁分詞，並唔存在 <code>*iridesce</code> 呢類中間動詞。同理仲有 <code>-ation</code>、<code>-ition</code>、<code>-atory</code>、<code>-istic</code>。</li>
-          <li><strong>連接字母（中綴）<code>-o- / -i-</code></strong>：希臘複合詞常用 <code>-o-</code>（如 <button type="button" class="chip guide-q" data-guide-q="geology">geology</button> = <code>ge + -o- + -logy</code>），拉丁複合詞常用 <code>-i-</code>（如 <button type="button" class="chip guide-q" data-guide-q="herbivore">herbivore</button> = <code>herb + -i- + -vore</code>），只起連綴作用，本身唔計獨立詞根。</li>
-          <li><strong>前綴同化與省 <code>s</code></strong>：<code>ad-</code> 按後方首輔音同化為 <code>ac- / af- / ap- / as- / at-</code>；<code>ex-</code> 遇 <code>s-</code> 開頭詞根常合併省去一個 <code>s</code>，所以原書會見到 <button type="button" class="chip guide-q" data-guide-q="exist">exist</button>（<code>ex- + ist</code> ← <code>sist</code>）、<button type="button" class="chip guide-q" data-guide-q="expire">expire</button>（<code>ex- + pir</code> ← <code>spir</code>）。</li>
+          <li><strong>前綴重義與輔音同化</strong>：拉丁前綴常為發音順暢而同化為後方詞根首輔音，例如 <code>ad-</code> → <code>ac- / af- / ag- / al- / ap- / ar- / as- / at-</code>，<code>in-</code> → <code>im- / il- / ir-</code>，<code>con-</code> → <code>com- / col- / cor-</code>；同時要分辨同形異義前綴（如 <code>in-</code> 分「進入／在內」與「否定／無」兩系）。</li>
+          <li><strong>後綴定性與「基本形 vs 固化複合形」</strong>：詞綴表以<strong>核心基本詞綴</strong>為骨幹（如 <button type="button" class="chip guide-q" data-guide-q="-esce" data-guide-kind="affix">-esce</button>、<button type="button" class="chip guide-q" data-guide-q="-ent" data-guide-kind="affix">-ent</button>），但拆解單詞時，對已喺拉丁語或英語中固化成塊嘅能產複合後綴（如 <code>-escent</code>、<code>-ation</code>、<code>-ition</code>、<code>-atory</code>）整塊切分，避免憑空拆出唔存在嘅中間詞（例：<button type="button" class="chip guide-q" data-guide-q="incandescent">incandescent</button>、<button type="button" class="chip guide-q" data-guide-q="iridescent">iridescent</button>）。</li>
+          <li><strong>連接字母與詞末默音 <code>-e</code></strong>：希臘複合詞常用連接字母 <code>-o-</code>（<button type="button" class="chip guide-q" data-guide-q="geology">geology</button>），拉丁複合詞常用 <code>-i-</code>（<button type="button" class="chip guide-q" data-guide-q="herbivore">herbivore</button>），連同詞尾默音 <code>-e</code> 皆屬語音連綴或拼寫標記，唔當獨立實義詞根。</li>
+          <li><strong>希臘結合形嘅雙重身分</strong>：諸如 <code>cardio-</code>、<code>chromo- / chromato-</code>、<code>dermat(o)-</code>、<code>bio-</code> 等高頻希臘詞幹，構詞功能近似前綴而語義分量等同詞根，書中按「詞根／準前綴結合形」靈活對照。</li>
         </ul>
       </article>
 
       <article class="guide-card">
-        <h2>四、本站點樣銜接三層資料</h2>
+        <h2>四、形義演變：由「字面本義」到「現代詞義」</h2>
+        <p>拆詞揭示嘅係單詞構成當時嘅<strong>理據（字面本義）</strong>，而現代常用義往往在此基礎上經歷咗<strong>具體轉抽象、隱喻引申或語境專化</strong>：</p>
         <div class="guide-layers">
           <div class="guide-layer">
-            <span class="guide-badge">《英語說文》</span>
-            <p>忠實保留李平武原書嘅詞根例詞拆法與詞義框架，並為書本未列於詞綴表嘅高頻複合後綴補上中英釋義。</p>
+            <span class="guide-badge">本義 → 引申</span>
+            <p><button type="button" class="chip guide-q" data-guide-q="exist">exist</button>：<code>ex-</code>（出來）＋ <code>(s)ist</code>（站立）→ 站出來 → 出現 → <strong>存在</strong>。</p>
           </div>
           <div class="guide-layer">
-            <span class="guide-badge">Wiktionary 詞源</span>
-            <p>補齊原書未收錄嘅單詞拆解、完整歷史演變詞源鏈（拉丁／古法語／古英語），並修正自動抽取殘留嘅錯切。</p>
+            <span class="guide-badge">具體 → 抽象</span>
+            <p><button type="button" class="chip guide-q" data-guide-q="incandescent">incandescent</button>：<code>in-</code>（進入）＋ <code>cand</code>（發光／變白）＋ <code>-escent</code>（漸成）→ 漸發白光 → <strong>白熱的；熾烈的</strong>。</p>
           </div>
           <div class="guide-layer">
-            <span class="guide-badge">PIE 祖形層</span>
-            <p>喺保持李氏詞根獨立立條嘅前提下，以可點擊嘅 PIE 晶片跨語族串連拉丁、希臘同日耳曼同源詞。</p>
+            <span class="guide-badge">詞源理據</span>
+            <p>「說文解字」係以本義搭起記憶同理解嘅橋樑，切忌把各語素字面意思機械相加，直接等同今日詞典釋義。</p>
           </div>
         </div>
       </article>
