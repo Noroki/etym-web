@@ -46,6 +46,7 @@
   var AFFIXES = [];
   var AFFIX_FORM_SET = {};
   var AFFIX_ETY = {};
+  var AFFIX_PIE = {};
   var HIST_CHAINS = {};
   var histChainsReady = false;
   var histChainsPromise = null;
@@ -114,6 +115,7 @@
         });
       });
       ROOT_PIE = window.ETYM_ROOT_PIE || {};
+      AFFIX_PIE = window.ETYM_AFFIX_PIE || {};
       var affRaw = window.ETYM_AFFIX || {};
       AFFIXES = [];
       (affRaw.detail || []).forEach(function (a) { a._tier = 'detail'; AFFIXES.push(a); });
@@ -288,6 +290,7 @@
 
   function searchAffixes(q) {
     var ql = (q || '').trim().toLowerCase();
+    var qn = normPie(ql);
     var qf = normForm(ql);
     if (!ql) return [];
     var out = [];
@@ -302,6 +305,16 @@
         if (qf && fn === qf) { score = Math.max(score, 90); continue; }
         if (fl.indexOf(ql) === 0 || (qf && fn.indexOf(qf) === 0)) score = Math.max(score, 75);
         else if (fl.indexOf(ql) > 0 || (qf && fn.indexOf(qf) > 0)) score = Math.max(score, 55);
+      }
+
+      var headKey = String(a.affix || a.head || '').trim().toLowerCase();
+      var pies = AFFIX_PIE[headKey] || [];
+      for (var p = 0; p < pies.length; p++) {
+        var pf = String(pies[p] || '');
+        var pn = normPie(pf);
+        if (pf.toLowerCase() === ql || (qn && pn === qn)) score = Math.max(score, 75);
+        else if (pf.toLowerCase().indexOf(ql) === 0 || (qn && pn.indexOf(qn) === 0)) score = Math.max(score, 70);
+        else if (pf.toLowerCase().indexOf(ql) >= 0 || (qn && pn.indexOf(qn) >= 0)) score = Math.max(score, 55);
       }
 
       var etys = a.ety_senses || [];
@@ -493,6 +506,13 @@
     if (!translit && isGrc && /[\u0370-\u03ff\u1f00-\u1fff]/.test(f)) {
       translit = grcTranslit(f);
     }
+    if (fam === 'ety-pie' && /^\*/.test(f)) {
+      return '<button type="button" class="ety-pill ety-pie ety-pie-link" data-jump-pie="' + h(f) + '" title="查看此 PIE 旗下詞根與詞綴">'
+        + (ll ? '<span class="ety-lang"' + tipAttr + '>' + h(ll) + '</span>' : '')
+        + '<span class="ety-form">' + h(f) + '</span>'
+        + (translit && translit !== f ? '<span class="ety-tr">(' + h(translit) + ')</span>' : '')
+        + '</button>';
+    }
     return '<span class="ety-pill' + famCls + '">'
       + (ll ? '<span class="ety-lang"' + tipAttr + '>' + h(ll) + '</span>' : '')
       + '<span class="ety-form">' + h(f) + '</span>'
@@ -549,8 +569,8 @@
   function renderRootCard(root) {
     var rp = ROOT_PIE[root.part + ':' + root.no] || {};
     var pieHtml = (rp.p || []).map(function (it) {
-      return '<span class="chip ' + (it.c ? 'pie' : 'pie-u') + '">'
-        + h(it.f) + (it.c ? '' : ' ?') + '</span>';
+      return '<button type="button" class="chip ' + (it.c ? 'pie' : 'pie-u') + ' pie-link" data-jump-pie="' + h(it.f) + '" title="查看此 PIE 旗下詞根與詞綴">'
+        + h(it.f) + (it.c ? '' : ' ?') + '</button>';
     }).join('');
     var rootEn = (rp && rp.e) || root.en || '';
     var glossText = [rootEn, root.zh].filter(Boolean).join(' · ');
@@ -644,9 +664,16 @@
     var uniq = [];
     words.forEach(function (x) { if (uniq.indexOf(x) < 0) uniq.push(x); });
 
+    var affHeadKey = String(aff.affix || aff.head || '').trim().toLowerCase();
+    var affPieHtml = (AFFIX_PIE[affHeadKey] || []).map(function (pf) {
+      return '<button type="button" class="chip pie pie-link" data-jump-pie="' + h(pf) + '" title="查看此 PIE 旗下詞根與詞綴">'
+        + h(pf) + '</button>';
+    }).join('');
+
     var out = '<article class="result">'
       + '<div class="root-card-head"><h2>' + headHtml + '</h2>'
       + '<span class="role-pill role-' + roleCls + '">' + h(roleLabel) + '</span>'
+      + affPieHtml
       + '</div>';
     if (kv.length) {
       out += '<dl class="kv-list">' + kv.map(function (row) {
@@ -665,6 +692,34 @@
     return out;
   }
 
+  function extractWordPos(word) {
+    var e = DICT[word] || DICT[String(word || '').toLowerCase()];
+    if (!e || !e.z) return '';
+    var z = String(e.z);
+    var re = /(?:^|[；;]\s*)((?:adj|adv|prep|conj|pron|interj|abbr|num|art|aux|part|det|vt|vi|pl|n|v|a|ad|int|phr)\.)\s*/gi;
+    var matches = [];
+    var m;
+    while ((m = re.exec(z)) !== null) {
+      matches.push({ raw: m[1].toLowerCase(), start: m.index, end: re.lastIndex });
+    }
+    if (!matches.length) return '';
+    var list = [];
+    for (var i = 0; i < matches.length; i++) {
+      var seg = z.slice(matches[i].end, (i + 1 < matches.length) ? matches[i + 1].start : z.length).trim();
+      if (/^\([^)]+\)\s*人名/.test(seg) || (/人名/.test(seg) && !/[；;]/.test(seg) && seg.indexOf('人名') < 20)) continue;
+      var p = matches[i].raw;
+      if (p === 'a.') p = 'adj.';
+      else if (p === 'ad.') p = 'adv.';
+      else if (p === 'vt.' || p === 'vi.') p = 'v.';
+      else if (p === 'int.') p = 'interj.';
+      if (list.indexOf(p) < 0) list.push(p);
+    }
+    if (list.length > 1) {
+      list = list.filter(function (p) { return p !== 'abbr.'; });
+    }
+    return list.slice(0, 2).join('/');
+  }
+
   function renderChainCard(w) {
     var path = [], seen = {}, cur = w;
     while (cur && !seen[cur] && path.length < 16) {
@@ -681,6 +736,11 @@
     var budget = { left: 42 };
     var visited = {};
     path.forEach(function (x) { visited[x] = true; });
+
+    function posBadge(word) {
+      var p = extractWordPos(word);
+      return p ? '<span class="dtree-pos">' + h(p) + '</span>' : '';
+    }
 
     function renderSubtree(node, depth) {
       var kids = (CHAIN_CHILDREN[node] || []).filter(function (c) { return !visited[c]; });
@@ -713,6 +773,7 @@
         return '<li class="dtree-item">'
           + '<span class="dtree-node">'
           + '<button type="button" class="dtree-btn" data-word="' + h(c) + '" data-jump-etym="1">' + h(c) + '</button>'
+          + posBadge(c)
           + (moreCount ? '<span class="dtree-subcnt">+' + moreCount + '</span>' : '')
           + (g ? '<span class="dtree-gloss">' + h(g) + '</span>' : '')
           + '</span>'
@@ -729,6 +790,7 @@
           return '<li class="dtree-item dtree-extra-item" hidden>'
             + '<span class="dtree-node">'
             + '<button type="button" class="dtree-btn" data-word="' + h(c) + '" data-jump-etym="1">' + h(c) + '</button>'
+            + posBadge(c)
             + (moreCount ? '<span class="dtree-subcnt">+' + moreCount + '</span>' : '')
             + (g ? '<span class="dtree-gloss">' + h(g) + '</span>' : '')
             + '</span>'
@@ -744,12 +806,18 @@
 
     var wSubHtml = renderSubtree(w, 0);
     var treeInner = '<li class="dtree-item dtree-item-cur">'
+      + '<span class="dtree-node">'
       + '<span class="dtree-cur">' + h(w) + '</span>'
+      + posBadge(w)
+      + '</span>'
       + wSubHtml
       + '</li>';
     for (var i = path.length - 2; i >= 0; i--) {
       treeInner = '<li class="dtree-item dtree-item-anc">'
+        + '<span class="dtree-node">'
         + '<button type="button" class="dtree-btn dtree-anc" data-word="' + h(path[i]) + '" data-jump-etym="1">' + h(path[i]) + '</button>'
+        + posBadge(path[i])
+        + '</span>'
         + '<ul class="dtree-list">' + treeInner + '</ul>'
         + '</li>';
     }
@@ -762,7 +830,10 @@
     if (branches.length) {
       out += '<div class="sub-label">複合平行分支</div><div class="word-chips">'
         + branches.map(function (word) {
-          return '<button type="button" class="chip" data-word="' + h(word) + '" data-jump-etym="1">' + h(word) + '</button>';
+          var p = extractWordPos(word);
+          return '<button type="button" class="chip" data-word="' + h(word) + '" data-jump-etym="1">' + h(word)
+            + (p ? '<span class="chip-pos">' + h(p) + '</span>' : '')
+            + '</button>';
         }).join('') + '</div>';
     }
     out += '</article>';
@@ -791,8 +862,8 @@
         var rkey = root.part + ':' + root.no;
         var rp = ROOT_PIE[rkey] || {};
         var pieHtml = (rp.p || []).map(function (it) {
-          return '<span class="chip ' + (it.c ? 'pie' : 'pie-u') + '">'
-            + h(it.f) + (it.c ? '' : ' ?') + '</span>';
+          return '<button type="button" class="chip ' + (it.c ? 'pie' : 'pie-u') + ' pie-link" data-jump-pie="' + h(it.f) + '" title="查看此 PIE 旗下詞根與詞綴">'
+            + h(it.f) + (it.c ? '' : ' ?') + '</button>';
         }).join('');
         var rootEn = (rp && rp.e) || root.en || '';
         var words = (root.words || []).map(function (it) { return (it.w || '').trim(); }).filter(Boolean);
@@ -833,20 +904,22 @@
   function bindWordButtons(container) {
     Array.prototype.forEach.call(container.querySelectorAll('[data-word]'), function (btn) {
       btn.onclick = function () {
-        if (btn.dataset.jumpEtym) currentKind = 'etym';
-        runSplit(btn.dataset.word, true, false, true);
+        runSplit(btn.dataset.word, true, false, true, btn.dataset.jumpEtym ? 'etym' : null);
       };
     });
     Array.prototype.forEach.call(container.querySelectorAll('[data-jump-root]'), function (btn) {
       btn.onclick = function () {
-        currentKind = 'root';
-        runSplit(btn.dataset.jumpRoot, true, false, true);
+        runSplit(btn.dataset.jumpRoot, true, false, true, 'root');
       };
     });
     Array.prototype.forEach.call(container.querySelectorAll('[data-jump-affix]'), function (btn) {
       btn.onclick = function () {
-        currentKind = 'affix';
-        runSplit(btn.dataset.jumpAffix, true, false, true);
+        runSplit(btn.dataset.jumpAffix, true, false, true, 'affix');
+      };
+    });
+    Array.prototype.forEach.call(container.querySelectorAll('[data-jump-pie]'), function (btn) {
+      btn.onclick = function () {
+        runSplit(btn.dataset.jumpPie, true, false, true, 'all');
       };
     });
     Array.prototype.forEach.call(container.querySelectorAll('.dtree-toggle'), function (btn) {
@@ -1176,7 +1249,7 @@
       + AFFIXES.length.toLocaleString() + ' 條詞綴；輸入詞語、詞根、詞綴或 PIE 開始查詢。';
   }
 
-  function runSplit(raw, pushHistory, autoKind, pushUrl) {
+  function runSplit(raw, pushHistory, autoKind, pushUrl, nextKind) {
     var w = (raw || '').trim().toLowerCase();
     $('query').value = w;
     if (!w) {
@@ -1188,9 +1261,10 @@
       syncUrl('split', '', currentKind, !!pushUrl);
       return;
     }
-    if (pushHistory && currentWord && currentWord !== w) {
+    if (pushHistory && currentWord && (currentWord !== w || (nextKind && nextKind !== currentKind))) {
       historyStack.push({ word: currentWord, kind: currentKind });
     }
+    if (nextKind) currentKind = nextKind;
     currentWord = w;
 
     $('idleStatus').hidden = true;
@@ -1219,10 +1293,13 @@
     var affixMatches = searchAffixes(w);
 
     if (autoKind && currentKind === 'etym' && !etymRes.exact) {
+      var isPieQuery = /^\*/.test(w);
       var looksAffixLike = (/^-|-$/.test(w)) && affixMatches.length > 0;
-      var looksRootLike = (/^\*/.test(w) || /[\u4e00-\u9fff]/.test(w) || (rootMatches.length > 0 && rootMatches[0].score >= 70));
-      if (looksAffixLike) currentKind = 'affix';
+      var looksRootLike = (isPieQuery || /[\u4e00-\u9fff]/.test(w) || (rootMatches.length > 0 && rootMatches[0].score >= 70));
+      if (isPieQuery && rootMatches.length > 0 && affixMatches.length > 0) currentKind = 'all';
+      else if (looksAffixLike) currentKind = 'affix';
       else if (looksRootLike && rootMatches.length > 0) currentKind = 'root';
+      else if (isPieQuery && affixMatches.length > 0) currentKind = 'affix';
       else if (affixMatches.length > 0 && affixMatches[0].score >= 90) currentKind = 'affix';
     }
 
@@ -1278,8 +1355,9 @@
         ? '「' + w + '」共搵到：' + parts.join(' · ')
         : '詞庫未搵到「' + w + '」。';
       cards = etymRes.cards.slice();
+      var showDividers = cards.length > 0 || (rootMatches.length > 0 && affixMatches.length > 0);
       if (rootMatches.length) {
-        if (cards.length) cards.push('<div class="section-divider">詞根結果（' + rootMatches.length + '）</div>');
+        if (showDividers) cards.push('<div class="section-divider">詞根結果（' + rootMatches.length + '）</div>');
         var shownAll = rootMatches.slice(0, 30);
         cards = cards.concat(shownAll.map(function (m) { return renderRootCard(m.root); }));
         if (rootMatches.length > shownAll.length) {
@@ -1287,7 +1365,7 @@
         }
       }
       if (affixMatches.length) {
-        if (cards.length) cards.push('<div class="section-divider">詞綴結果（' + affixMatches.length + '）</div>');
+        if (showDividers) cards.push('<div class="section-divider">詞綴結果（' + affixMatches.length + '）</div>');
         var shownAffAll = affixMatches.slice(0, 30);
         cards = cards.concat(shownAffAll.map(function (m) { return renderAffixCard(m.affix); }));
         if (affixMatches.length > shownAffAll.length) {

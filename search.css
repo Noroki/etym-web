@@ -202,6 +202,9 @@ a{color:inherit;text-decoration:none}
 .chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-weight:600;cursor:default;transform:none}
 .chip.pie{background:var(--accent-soft);color:var(--accent);border-color:transparent;font-family:var(--mono);font-size:12px;padding:2px 9px;cursor:default;transform:none}
 .chip.pie-u{background:var(--warn-soft);color:var(--warn);border-color:transparent;font-family:var(--mono);font-size:12px;padding:2px 9px;cursor:default;transform:none}
+.chip.pie.pie-link,.chip.pie-u.pie-link{cursor:pointer;transition:border-color .15s,background .15s,transform .12s}
+.chip.pie.pie-link:hover{border-color:var(--accent);transform:translateY(-1px)}
+.chip.pie-u.pie-link:hover{border-color:var(--warn);transform:translateY(-1px)}
 .suggest-refresh{
   border:0;background:transparent;color:var(--muted);
   font-size:13px;padding:4px 8px;border-radius:8px;white-space:nowrap;
@@ -373,6 +376,8 @@ button.morph-pill.morph-link:hover{
 .ety-pill.ety-fra .ety-lang{color:var(--fam-fra)}
 .ety-pill.ety-pie{background:var(--fam-pie-bg)}
 .ety-pill.ety-pie .ety-lang{color:var(--fam-pie)}
+.ety-pill.ety-pie.ety-pie-link{cursor:pointer;font-family:inherit;transition:border-color .15s,transform .12s}
+.ety-pill.ety-pie.ety-pie-link:hover{border-color:var(--fam-pie);transform:translateY(-1px)}
 .morph-eq{color:var(--muted);opacity:.55;font-weight:600;user-select:none}
 .morph-gloss{font-size:14.5px;color:var(--fg)}
 .morph-gloss-block{display:grid;gap:3px;font-size:14px;line-height:1.55;color:var(--fg)}
@@ -503,6 +508,16 @@ button.morph-pill.morph-link:hover{
   padding:3px 10px;
 }
 .dtree-btn.dtree-anc:hover{background:var(--accent-soft);color:var(--accent)}
+.dtree-pos{
+  flex:none;
+  font-family:var(--mono);font-size:11px;font-weight:600;font-style:italic;
+  color:var(--accent);background:var(--accent-soft);
+  padding:1px 5px;border-radius:4px;line-height:1.35;
+}
+.chip-pos{
+  font-family:var(--mono);font-size:11px;font-weight:600;font-style:italic;
+  color:var(--muted);margin-left:4px;
+}
 .dtree-gloss{
   font-size:12.5px;color:var(--muted);line-height:1.4;
 }
