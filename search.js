@@ -878,20 +878,30 @@
     return found.sort();
   }
 
+  function getVariantMeta(root, variant) {
+    if (!root || !root.vmeta) return null;
+    var vk = String(variant || '').trim().toLowerCase().replace(/[()\-]/g, '');
+    return root.vmeta[variant] || root.vmeta[vk] || null;
+  }
+
   function renderRootVariantCard(variant, root) {
     var rk = root.part + ':' + root.no;
     var forms = rForms(root);
     var siblings = forms.filter(function (f) { return f.toLowerCase() !== String(variant).toLowerCase(); });
+    var vm = getVariantMeta(root, variant);
     var rp = ROOT_PIE[rk] || {};
     var pieHtml = (rp.p || []).map(function (it) {
       return '<button type="button" class="chip ' + (it.c ? 'pie' : 'pie-u') + ' pie-link" data-jump-pie="' + h(it.f) + '" title="查看此 PIE 旗下詞根與詞綴">'
         + h(it.f) + (it.c ? '' : ' ?') + '</button>';
     }).join('');
-    var rootEn = (rp && rp.e) || root.en || '';
-    var glossText = [rootEn, root.zh].filter(Boolean).join(' · ');
-    var el = rp.el || root.elang || root.lang || '';
-    var et = rp.et || root.etymon || '';
+    var vEn = (vm && vm.en) || (rp && rp.e) || root.en || '';
+    var vZh = (vm && vm.zh) || root.zh || '';
+    var glossText = [vEn, vZh].filter(Boolean).join(' · ');
+    var el = (vm && vm.lang) || rp.el || root.elang || root.lang || '';
+    var et = (vm && vm.etymon) || rp.et || root.etymon || '';
     var etymHtml = formatEtymonHtml(el, et, '');
+    var vSrc = (vm && vm.rsrc) || root.rsrc || '';
+    var badgeObj = vm && vm.rsrc ? { part: vm.rsrc.indexOf('Wiktionary') === 0 ? 'wikt' : root.part, rsrc: vm.rsrc } : root;
     var kv = [];
     kv.push({
       label: '所屬詞根',
@@ -899,7 +909,7 @@
     });
     if (glossText) kv.push({ label: '釋義', val: glossText });
     if (etymHtml) kv.push({ label: '語源', html: etymHtml });
-    if (root.rsrc) kv.push({ label: '來源', val: root.rsrc });
+    if (vSrc) kv.push({ label: '來源', val: vSrc });
     if (siblings.length) {
       kv.push({
         label: '同組變體',
@@ -914,7 +924,7 @@
     var out = '<article class="result">'
       + '<div class="root-card-head"><h2>' + h(variant) + '</h2>'
       + '<span class="role-pill role-root">詞根變體</span>'
-      + rootSourceBadge(root)
+      + rootSourceBadge(badgeObj)
       + pieHtml
       + '</div>';
     if (kv.length) {
@@ -959,7 +969,9 @@
     var forms = rForms(root);
     var headInner = forms.length > 1
       ? forms.map(function (f) {
-          return '<button type="button" class="variant-link" data-root-variant="' + h(f) + '" data-root-key="' + h(rk) + '" title="點擊查看變體「' + h(f) + '」詳細卡">' + h(f) + '</button>';
+          var vm = getVariantMeta(root, f);
+          var tip = '點擊查看變體「' + f + '」詳細卡' + (vm && vm.rsrc ? '（' + vm.rsrc + '）' : '');
+          return '<button type="button" class="variant-link" data-root-variant="' + h(f) + '" data-root-key="' + h(rk) + '" title="' + h(tip) + '">' + h(f) + '</button>';
         }).join('<span class="variant-sep">, </span>')
       : h(forms.join(', '));
 
