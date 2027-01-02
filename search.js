@@ -939,8 +939,8 @@
   function syncUrl(tab, w, kind, push) {
     try {
       var url = new URL(location.href);
-      if (tab === 'trans') {
-        url.searchParams.set('tab', 'trans');
+      if (tab === 'trans' || tab === 'guide') {
+        url.searchParams.set('tab', tab);
         url.searchParams.delete('w');
         url.searchParams.delete('kind');
       } else {
@@ -1514,15 +1514,24 @@
 
   /* ---------- 分頁切換 ---------- */
   function switchTab(tab, pushUrl) {
-    var isTrans = tab === 'trans';
-    $('tabSplit').classList.toggle('on', !isTrans);
-    $('tabSplit').setAttribute('aria-selected', String(!isTrans));
-    $('tabTrans').classList.toggle('on', isTrans);
-    $('tabTrans').setAttribute('aria-selected', String(isTrans));
-    $('viewSplit').hidden = isTrans;
-    $('viewTrans').hidden = !isTrans;
-    syncUrl(isTrans ? 'trans' : 'split', isTrans ? '' : currentWord, currentKind, !!pushUrl);
-    if (isTrans) {
+    var active = (tab === 'trans' || tab === 'guide') ? tab : 'split';
+    var tabs = [
+      { key: 'split', btn: 'tabSplit', view: 'viewSplit' },
+      { key: 'trans', btn: 'tabTrans', view: 'viewTrans' },
+      { key: 'guide', btn: 'tabGuide', view: 'viewGuide' }
+    ];
+    tabs.forEach(function (t) {
+      var on = t.key === active;
+      var btnEl = $(t.btn);
+      var viewEl = $(t.view);
+      if (btnEl) {
+        btnEl.classList.toggle('on', on);
+        btnEl.setAttribute('aria-selected', String(on));
+      }
+      if (viewEl) viewEl.hidden = !on;
+    });
+    syncUrl(active, active === 'split' ? currentWord : '', currentKind, !!pushUrl);
+    if (active === 'trans') {
       initTranscribeControls();
       if (!window.ETYM_TRANSCRIBE) {
         $('trStatus').textContent = '載入同源轉寫資料中（2.3 MB）…';
@@ -1546,8 +1555,8 @@
     var hasExplicitKind = kind === 'etym' || kind === 'root' || kind === 'affix' || kind === 'all';
     currentKind = hasExplicitKind ? kind : 'etym';
 
-    if (tab === 'trans') {
-      switchTab('trans', false);
+    if (tab === 'trans' || tab === 'guide') {
+      switchTab(tab, false);
       ensureSplitData().catch(function () {});
     } else {
       switchTab('split', false);
@@ -1567,6 +1576,19 @@
 
     $('tabSplit').onclick = function () { switchTab('split', true); };
     $('tabTrans').onclick = function () { switchTab('trans', true); };
+    if ($('tabGuide')) $('tabGuide').onclick = function () { switchTab('guide', true); };
+    Array.prototype.forEach.call(document.querySelectorAll('.guide-q'), function (btn) {
+      btn.onclick = function () {
+        var q = (btn.dataset.guideQ || '').trim();
+        var kind = (btn.dataset.guideKind || '').trim();
+        if (!q) return;
+        switchTab('split', false);
+        ensureSplitData().then(function () {
+          runSplit(q, true, !kind, true, kind || undefined);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      };
+    });
     $('brandLink').onclick = function (e) {
       e.preventDefault();
       historyStack = [];
