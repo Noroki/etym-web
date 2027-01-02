@@ -647,6 +647,62 @@ button.morph-pill.morph-link:hover{
 }
 .guide-layer p{margin:0;font-size:13.5px;line-height:1.6;color:var(--muted)}
 
+/* Dedicated PIE card */
+.pie-card{
+  border-color:var(--fam-pie-bd);
+}
+.role-pie{
+  background:var(--fam-pie-bg);
+  color:var(--fam-pie);
+  border:1px solid var(--fam-pie-bd);
+}
+.pie-meta{
+  font-size:12.5px;
+  color:var(--muted);
+  font-weight:500;
+}
+.pie-var{
+  font-family:var(--mono);
+  font-size:12.5px;
+  cursor:default;
+}
+.pie-child{
+  display:inline-flex;
+  align-items:baseline;
+  gap:5px;
+  padding:4px 10px;
+}
+.pie-child b{
+  font-family:var(--mono);
+  font-size:13px;
+}
+.pie-child-root{
+  background:var(--accent-soft);
+  border-color:transparent;
+  color:var(--accent);
+}
+.pie-child-affix{
+  background:var(--purple-soft);
+  border-color:transparent;
+  color:var(--purple);
+}
+.pie-child-gloss{
+  font-size:12px;
+  color:var(--muted);
+  font-weight:400;
+}
+.pie-desc-list{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px 10px;
+  align-items:center;
+}
+.pie-desc-item{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+
 @media (max-width:640px){
   .topbar-inner{padding:10px 14px;gap:8px}
   .tab{padding:5px 11px;font-size:13.5px}

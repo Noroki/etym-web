@@ -70,6 +70,53 @@
     return histChainsPromise;
   }
 
+  var PIE_LIB = [];
+  var PIE_EXACT = {};
+  var PIE_NORM = {};
+  var pieLibReady = false;
+  var pieLibPromise = null;
+
+  function ensurePieLib() {
+    if (pieLibReady) return Promise.resolve(PIE_LIB);
+    if (pieLibPromise) return pieLibPromise;
+    pieLibPromise = loadChunk('library-pie.js', 'ETYM_LIBRARY_PIE')
+      .then(function () {
+        var raw = window.ETYM_LIBRARY_PIE || {};
+        PIE_LIB = raw.rows || [];
+        PIE_EXACT = {};
+        PIE_NORM = {};
+        for (var i = 0; i < PIE_LIB.length; i++) {
+          var row = PIE_LIB[i];
+          var lbl = String(row && row.label || '').trim();
+          if (!lbl) continue;
+          var ll = lbl.toLowerCase();
+          if (!PIE_EXACT[ll]) PIE_EXACT[ll] = row;
+          var ln = normPie(ll);
+          if (ln && !PIE_NORM[ln]) PIE_NORM[ln] = row;
+        }
+        pieLibReady = true;
+        return PIE_LIB;
+      })
+      .catch(function () {
+        PIE_LIB = [];
+        pieLibReady = true;
+        return PIE_LIB;
+      });
+    return pieLibPromise;
+  }
+
+  function findPieRow(q) {
+    var ql = String(q || '').trim().toLowerCase();
+    if (!ql) return null;
+    if (PIE_EXACT[ql]) return PIE_EXACT[ql];
+    if (PIE_EXACT[ql + '-']) return PIE_EXACT[ql + '-'];
+    var bare = ql.replace(/-+$/, '');
+    if (bare && PIE_EXACT[bare]) return PIE_EXACT[bare];
+    var qn = normPie(ql);
+    if (qn && PIE_NORM[qn]) return PIE_NORM[qn];
+    return null;
+  }
+
   function rebuildChains() {
     CHAINS = window.ETYM_CHAINS || {};
     CHAIN_PARENTS = CHAINS.parents || {};
@@ -564,6 +611,136 @@
       }
     }
     return null;
+  }
+
+  function renderPieCard(q, pieRow, rootMatches, affixMatches) {
+    var d = (pieRow && pieRow.data) || {};
+    var head = (pieRow && pieRow.label) || d.form || q;
+    var etys = d.etymologies || [];
+    var glosses = [];
+    var seenGloss = {};
+    if (pieRow && pieRow.note) {
+      String(pieRow.note).split(/[;；]+/).forEach(function (g) {
+        g = g.trim();
+        if (g && !seenGloss[g]) { seenGloss[g] = true; glosses.push(g); }
+      });
+    }
+    if (!glosses.length) {
+      etys.forEach(function (et) {
+        (et.glosses || []).forEach(function (g) {
+          g = String(g || '').trim();
+          if (g && !seenGloss[g]) { seenGloss[g] = true; glosses.push(g); }
+        });
+      });
+    }
+    if (!glosses.length) {
+      var fallbackGloss = [];
+      (rootMatches || []).slice(0, 3).forEach(function (m) {
+        var rz = String(m.root.zh || m.root.en || '').trim();
+        if (rz && !seenGloss[rz]) { seenGloss[rz] = true; fallbackGloss.push(rz); }
+      });
+      if (fallbackGloss.length) glosses = fallbackGloss;
+    }
+
+    var kv = [];
+    if (glosses.length) kv.push({ label: '釋義', val: glosses.join('；') });
+
+    var variants = [];
+    var seenVar = {};
+    etys.forEach(function (et) {
+      (et.variants || []).forEach(function (v) {
+        v = String(v || '').trim();
+        if (v && !seenVar[v]) { seenVar[v] = true; variants.push(v); }
+      });
+    });
+    if (variants.length) {
+      var vShown = variants.slice(0, 12);
+      var vHtml = '<div class="word-chips">' + vShown.map(function (v) {
+        var isPie = /^\*/.test(v);
+        return isPie
+          ? '<button type="button" class="chip pie pie-link" data-jump-pie="' + h(v) + '">' + h(v) + '</button>'
+          : '<span class="chip pie-var">' + h(v) + '</span>';
+      }).join('')
+        + (variants.length > vShown.length ? '<span class="meta-note">…共 ' + variants.length + ' 形</span>' : '')
+        + '</div>';
+      kv.push({ label: '構擬形', html: vHtml });
+    }
+
+    if (d.revid) {
+      kv.push({ label: '來源', val: 'Wiktionary (rev. ' + d.revid + ')' });
+    } else if (!pieLibReady) {
+      kv.push({ label: '來源', val: '載入 PIE 資料庫中…' });
+    }
+
+    var out = '<article class="result pie-card">'
+      + '<div class="root-card-head"><h2>' + h(head) + '</h2>'
+      + '<span class="role-pill role-pie">PIE</span>'
+      + '<span class="pie-meta">原始印歐語</span>'
+      + '</div>';
+
+    if (kv.length) {
+      out += '<dl class="kv-list">' + kv.map(function (row) {
+        return '<div class="kv-row"><dt>' + h(row.label) + '</dt><dd>' + (row.html ? row.html : h(row.val)) + '</dd></div>';
+      }).join('') + '</dl>';
+    }
+
+    if (rootMatches && rootMatches.length) {
+      out += '<div class="root-card-words"><div class="sub-label">旗下詞根（' + rootMatches.length + '）</div>'
+        + '<div class="word-chips">' + rootMatches.map(function (m) {
+          var r = m.root;
+          var rf = rForms(r).join(', ');
+          var gz = String(r.zh || '').trim();
+          var target = rForms(r)[0] || rf;
+          return '<button type="button" class="chip pie-child pie-child-root" data-jump-root="' + h(target) + '" title="查看詞根「' + h(rf) + '」">'
+            + '<b>' + h(rf) + '</b>'
+            + (gz ? ' <span class="pie-child-gloss">' + h(gz) + '</span>' : '')
+            + '</button>';
+        }).join('') + '</div></div>';
+    }
+
+    if (affixMatches && affixMatches.length) {
+      out += '<div class="root-card-words"><div class="sub-label">旗下詞綴（' + affixMatches.length + '）</div>'
+        + '<div class="word-chips">' + affixMatches.map(function (m) {
+          var a = m.affix;
+          var ah = String(a.affix || a.head || '').trim();
+          var gz = String(a.zh || a.en || '').trim();
+          if (gz.length > 18) gz = gz.slice(0, 18) + '…';
+          return '<button type="button" class="chip pie-child pie-child-affix" data-jump-affix="' + h(ah) + '" title="查看詞綴「' + h(ah) + '」">'
+            + '<b>' + h(ah) + '</b>'
+            + (gz ? ' <span class="pie-child-gloss">' + h(gz) + '</span>' : '')
+            + '</button>';
+        }).join('') + '</div></div>';
+    }
+
+    var descs = [];
+    var seenDesc = {};
+    etys.forEach(function (et) {
+      (et.descendants || []).forEach(function (ds) {
+        var lang = String(ds.lang || '').trim();
+        var forms = (ds.forms || []).filter(Boolean);
+        if (!lang || !forms.length) return;
+        var form = String(forms[0]).trim();
+        var dk = lang + ':' + form;
+        if (seenDesc[dk]) return;
+        seenDesc[dk] = true;
+        descs.push({ lang: lang, form: form, tr: ds.tr || '', gloss: ds.gloss || '' });
+      });
+    });
+    if (descs.length) {
+      var dShown = descs.slice(0, 16);
+      out += '<div class="root-card-words"><div class="sub-label">後裔詞（Wiktionary，共 ' + descs.length + ' 條）</div>'
+        + '<div class="pie-desc-list">' + dShown.map(function (ds) {
+          return '<span class="pie-desc-item">'
+            + formatEtymonHtml(ds.lang, ds.form, ds.tr)
+            + (ds.gloss ? ' <span class="pie-child-gloss">' + h(ds.gloss) + '</span>' : '')
+            + '</span>';
+        }).join('')
+        + (descs.length > dShown.length ? '<span class="meta-note">…共 ' + descs.length + ' 條</span>' : '')
+        + '</div></div>';
+    }
+
+    out += '</article>';
+    return out;
   }
 
   function renderRootCard(root) {
@@ -1288,18 +1465,24 @@
       return;
     }
 
+    var isPieQuery = /^\*/.test(w);
+    if (isPieQuery && !pieLibReady) {
+      ensurePieLib().then(function () {
+        if (currentWord === w) runSplit(w, false, autoKind, false);
+      });
+    }
+
     var etymRes = buildEtymCards(w);
     var rootMatches = searchRoots(w);
     var affixMatches = searchAffixes(w);
+    var pieRow = isPieQuery ? findPieRow(w) : null;
 
     if (autoKind && currentKind === 'etym' && !etymRes.exact) {
-      var isPieQuery = /^\*/.test(w);
       var looksAffixLike = (/^-|-$/.test(w)) && affixMatches.length > 0;
-      var looksRootLike = (isPieQuery || /[\u4e00-\u9fff]/.test(w) || (rootMatches.length > 0 && rootMatches[0].score >= 70));
-      if (isPieQuery && rootMatches.length > 0 && affixMatches.length > 0) currentKind = 'all';
+      var looksRootLike = (/[\u4e00-\u9fff]/.test(w) || (rootMatches.length > 0 && rootMatches[0].score >= 70));
+      if (isPieQuery) currentKind = 'all';
       else if (looksAffixLike) currentKind = 'affix';
       else if (looksRootLike && rootMatches.length > 0) currentKind = 'root';
-      else if (isPieQuery && affixMatches.length > 0) currentKind = 'affix';
       else if (affixMatches.length > 0 && affixMatches[0].score >= 90) currentKind = 'affix';
     }
 
@@ -1311,16 +1494,21 @@
     if (currentKind === 'etym') {
       if (etymRes.exact) {
         $('status').textContent = '「' + w + '」詞源拆解';
+        cards = etymRes.cards;
+      } else if (isPieQuery) {
+        $('status').textContent = 'PIE 祖形「' + w + '」';
+        cards = [renderPieCard(w, pieRow, rootMatches, affixMatches)];
       } else if (etymRes.cands.length) {
         $('status').textContent = '詞源未直接收錄「' + w + '」，搵到 ' + etymRes.cands.length + ' 個相近詞形：';
+        cards = etymRes.cards;
       } else {
         var hints = [];
         if (rootMatches.length) hints.push('「詞根」' + rootMatches.length + ' 條');
         if (affixMatches.length) hints.push('「詞綴」' + affixMatches.length + ' 條');
         $('status').textContent = '詞源未收錄「' + w + '」'
           + (hints.length ? '（可切換 ' + hints.join(' / ') + ' 查看）。' : '。');
+        cards = etymRes.cards;
       }
-      cards = etymRes.cards;
     } else if (currentKind === 'root') {
       if (rootMatches.length) {
         var shown = rootMatches.slice(0, 30);
@@ -1347,6 +1535,7 @@
       }
     } else {
       var parts = [];
+      if (isPieQuery) parts.push('PIE 1 條');
       if (etymRes.exact) parts.push('詞源 1 條');
       else if (etymRes.cands.length) parts.push('相近詞形 ' + etymRes.cands.length + ' 個');
       if (rootMatches.length) parts.push('詞根 ' + rootMatches.length + ' 條');
@@ -1354,7 +1543,11 @@
       $('status').textContent = parts.length
         ? '「' + w + '」共搵到：' + parts.join(' · ')
         : '詞庫未搵到「' + w + '」。';
-      cards = etymRes.cards.slice();
+      cards = [];
+      if (isPieQuery) {
+        cards.push(renderPieCard(w, pieRow, rootMatches, affixMatches));
+      }
+      cards = cards.concat(etymRes.cards);
       var showDividers = cards.length > 0 || (rootMatches.length > 0 && affixMatches.length > 0);
       if (rootMatches.length) {
         if (showDividers) cards.push('<div class="section-divider">詞根結果（' + rootMatches.length + '）</div>');
