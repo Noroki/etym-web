@@ -367,19 +367,41 @@
   function affixForms(a) {
     var out = [];
     var seen = {};
-    function add(s) {
+    function pushForm(s) {
       var t = String(s || '').trim().replace(/\d+$/, '').trim();
-      if (!t || seen[t]) return;
+      if (!t || /^etc\.?$/i.test(t) || seen[t]) return;
       seen[t] = true;
       out.push(t);
-      if (/[()]/.test(t)) {
-        var withIn = t.replace(/[()]/g, '');
-        var withoutIn = t.replace(/\([^)]*\)/g, '');
-        if (withIn && !seen[withIn]) { seen[withIn] = true; out.push(withIn); }
-        if (withoutIn && !seen[withoutIn]) { seen[withoutIn] = true; out.push(withoutIn); }
-      }
     }
-    String(a.affix || a.head || '').split(/[,，、;；]+/).forEach(add);
+    function add(s) {
+      var t = String(s || '').trim();
+      if (!t || /^etc\.?$/i.test(t)) return;
+      var m = t.match(/^([^()]+)\(([^()]+)\)(.*)$/);
+      if (m) {
+        var pre = m[1].trim(), inner = m[2].trim(), post = m[3].trim();
+        if (/[,，、;；-]/.test(inner)) {
+          pushForm(pre + post);
+          inner.split(/[,，、;；]+/).forEach(pushForm);
+        } else {
+          pushForm(pre + inner + post);
+          pushForm(pre + post);
+        }
+        return;
+      }
+      pushForm(t);
+    }
+    var raw = String(a.affix || a.head || '');
+    var parts = [];
+    var cur = '', depth = 0;
+    for (var i = 0; i < raw.length; i++) {
+      var ch = raw[i];
+      if (ch === '(') { depth++; cur += ch; }
+      else if (ch === ')') { if (depth > 0) depth--; cur += ch; }
+      else if (depth === 0 && /[,，、;；]/.test(ch)) { parts.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    if (cur) parts.push(cur);
+    parts.forEach(add);
     (a.aliases || []).forEach(add);
     return out;
   }
