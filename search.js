@@ -835,7 +835,7 @@
     if (rsrc.indexOf('站擴充') === 0) {
       return '<span class="src-pill src-ext" title="來源：網站擴充">站擴充</span>';
     }
-    return '<span class="src-pill src-book" title="來源：書本《英語詞根》">書本</span>';
+    return '<span class="src-pill src-book" title="來源：《英語說文》">英語說文</span>';
   }
 
   function findRootByKey(key) {
